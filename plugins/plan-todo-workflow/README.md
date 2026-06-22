@@ -1,72 +1,125 @@
 # Plan Todo Workflow
 
-A small cross-agent plugin for the workflow where:
+Turn `PLAN.md`, `TODO.md`, and `TESTING.md` into an agent workflow that can run for hours without losing the plot.
 
-- `PLAN.md` contains the researched plan and design decisions.
-- `TODO.md` contains checklist tasks that reference `PLAN.md`.
-- `TESTING.md` contains verification criteria and closing gates for each task.
+You bring the researched plan. The plugin gives your agent three disciplined modes:
 
-The first version ships three modes:
+- `setup` prepares or audits the workflow files.
+- `research` turns the next checklist item into implementation-ready context.
+- `implement` does one task, runs its gate, and only marks it done when verification passes.
 
-- `setup`: create or inspect the workflow files and normalize the expected structure.
-- `research`: read the plan and open TODO items, then produce research notes before edits.
-- `implement`: pick the next open TODO item, implement it, run its gates, and only mark it done when verification passes.
-
-## Layout
-
-```text
-.codex-plugin/plugin.json     Codex plugin manifest
-.claude-plugin/plugin.json    Claude Code and Puku plugin manifest
-skills/setup/SKILL.md         :setup mode
-skills/research/SKILL.md      :research mode
-skills/implement/SKILL.md     :implement mode
-opencode/plan-todo-workflow.ts
-scripts/planflow.py           Shared workflow engine
-bin/planflow                  Executable wrapper
-```
+The point is simple: plan once, work in small gated tasks, and make the agent prove each task is done.
 
 ## Install
 
-See [docs/INSTALL.md](docs/INSTALL.md) for Codex, Claude Code, Puku, and OpenCode install paths.
-
-Marketplace status:
-
-- Codex marketplace: `.agents/plugins/marketplace.json`
-- Claude Code marketplace: `.claude-plugin/marketplace.json`
-- Puku marketplace: `.puku-plugin/marketplace.json`
-- OpenCode local plugin/config: `.opencode/` and `opencode/`
-- Installable marketplace plugin copy: `plugins/plan-todo-workflow/`
-
-## Use
-
-Codex:
+### Codex
 
 ```bash
-codex exec -C /path/to/repo "$(./bin/planflow prompt implement)"
+codex plugin marketplace add Abbiirr/plan-todo-workflow
+codex plugin add plan-todo-workflow@plan-todo-workflow
 ```
 
-Claude Code or Puku:
+Then start a new Codex session and ask for a mode:
+
+```text
+Use plan-todo-workflow setup mode.
+Use plan-todo-workflow research mode.
+Use plan-todo-workflow implement mode.
+```
+
+Codex app users can add the same marketplace from the plugin UI after the repo is published.
+
+### Claude Code
 
 ```bash
-puku-cli --plugin-dir /path/to/plan-todo-workflow
+claude plugin marketplace add Abbiirr/plan-todo-workflow
+claude plugin install plan-todo-workflow@plan-todo-workflow
 ```
 
-Then invoke `/plan-todo-workflow:setup`, `/plan-todo-workflow:research`, or `/plan-todo-workflow:implement`.
+Then run:
 
-OpenCode:
+```text
+/plan-todo-workflow:setup
+/plan-todo-workflow:research
+/plan-todo-workflow:implement
+```
 
-Add the plugin module path to `opencode.json`:
+### OpenCode
+
+OpenCode does not use the Codex or Claude marketplace manifests. Use a checkout of this repo and add the plugin to your project `opencode.json`:
 
 ```json
 {
-  "plugin": ["./opencode/plan-todo-workflow.ts"]
+  "plugin": ["/absolute/path/to/plan-todo-workflow/opencode/plan-todo-workflow.ts"]
 }
 ```
 
-When the config file is inside `.opencode/`, use `../opencode/plan-todo-workflow.ts`.
-The OpenCode plugin registers command modes named `setup`, `research`, and `implement`, and injects system guidance for `:setup`, `:research`, and `:implement`.
+For commands, copy or symlink the bundled command files:
+
+```bash
+mkdir -p ~/.config/opencode/commands
+ln -sf /absolute/path/to/plan-todo-workflow/.opencode/commands/*.md ~/.config/opencode/commands/
+```
+
+Then run:
+
+```bash
+opencode run --command setup
+opencode run --command research
+opencode run --command implement
+```
+
+### Puku
+
+Puku direct plugin loading works:
+
+```bash
+puku-cli --plugin-dir /absolute/path/to/plan-todo-workflow/plugins/plan-todo-workflow
+```
+
+Then run:
+
+```text
+/plan-todo-workflow:setup
+/plan-todo-workflow:research
+/plan-todo-workflow:implement
+```
+
+Marketplace metadata is included, but local `puku-cli plugin marketplace add` currently fails on this machine before reading the manifest. Direct loading and validation pass.
+
+## Commands
+
+| Mode | What it does |
+| --- | --- |
+| `setup` | Creates or audits `PLAN.md`, `TODO.md`, and `TESTING.md`. No feature implementation. |
+| `research` | Reads the plan and next open TODO, gathers code/doc/test context, and prepares implementation notes. |
+| `implement` | Implements the next open gated task, runs the verification gate, and marks the TODO complete only after passing evidence. |
+
+## Workflow Files
+
+`PLAN.md` is the source of truth for the researched plan:
+
+- goal and scope
+- references and source material
+- approach and architecture
+- risks, assumptions, and decisions
+
+`TODO.md` is the execution queue:
+
+```markdown
+- [ ] Add the small feature. Reference: PLAN.md#approach. Gate: TESTING.md#task-1.
+```
+
+`TESTING.md` is the closeout contract:
+
+- acceptance criteria
+- commands to run
+- manual verification steps
+- closing gate for each TODO item
 
 ## Shared Script
+
+The plugin ships a small local helper:
 
 ```bash
 ./bin/planflow setup
@@ -77,8 +130,36 @@ The OpenCode plugin registers command modes named `setup`, `research`, and `impl
 ./bin/planflow prompt implement
 ```
 
-Set `PLANFLOW_ROOT=/path/to/project` when running from outside the target repository.
+Use `PLANFLOW_ROOT=/path/to/project` when running the helper outside the target repo.
 
-## Release
+## Repository Layout
 
-See [docs/RELEASE.md](docs/RELEASE.md).
+```text
+.agents/plugins/marketplace.json       Codex marketplace
+.claude-plugin/marketplace.json        Claude Code marketplace
+.puku-plugin/marketplace.json          Puku marketplace metadata
+plugins/plan-todo-workflow/            Installable plugin package
+skills/setup/SKILL.md                  setup mode
+skills/research/SKILL.md               research mode
+skills/implement/SKILL.md              implement mode
+opencode/plan-todo-workflow.ts         OpenCode plugin
+.opencode/commands/                    OpenCode command files
+scripts/planflow.py                    Shared workflow engine
+```
+
+## Development
+
+Sync the installable plugin copy after editing root plugin files:
+
+```bash
+./scripts/sync-plugin-copy.sh
+```
+
+Run validation:
+
+```bash
+python3 scripts/validate-package.py
+./bin/planflow validate
+```
+
+See [docs/INSTALL.md](docs/INSTALL.md) for host-specific install notes and [docs/RELEASE.md](docs/RELEASE.md) for the release checklist.

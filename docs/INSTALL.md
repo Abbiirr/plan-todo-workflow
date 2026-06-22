@@ -1,24 +1,22 @@
 # Install Plan Todo Workflow
 
-This repository is designed to be a single marketplace/plugin repo for Codex, Claude Code, Puku, and OpenCode. Marketplace installers use `plugins/plan-todo-workflow/`.
+This repo is one source tree for Codex, Claude Code, Puku, and OpenCode. Codex and Claude use marketplace manifests. OpenCode uses a TypeScript plugin path and command files.
 
 ## Codex
-
-Add the marketplace from GitHub:
 
 ```bash
 codex plugin marketplace add Abbiirr/plan-todo-workflow
 codex plugin add plan-todo-workflow@plan-todo-workflow
 ```
 
-For local testing from this repo:
+Local test:
 
 ```bash
 codex plugin marketplace add .
 codex plugin add plan-todo-workflow@plan-todo-workflow
 ```
 
-After installing, start a new Codex session and ask for one of the modes:
+Modes:
 
 ```text
 Use plan-todo-workflow setup mode.
@@ -28,21 +26,19 @@ Use plan-todo-workflow implement mode.
 
 ## Claude Code
 
-Add the marketplace from GitHub:
-
 ```bash
 claude plugin marketplace add Abbiirr/plan-todo-workflow
 claude plugin install plan-todo-workflow@plan-todo-workflow
 ```
 
-For local testing from this repo:
+Local test:
 
 ```bash
 claude plugin marketplace add .
 claude plugin install plan-todo-workflow@plan-todo-workflow
 ```
 
-Then invoke:
+Modes:
 
 ```text
 /plan-todo-workflow:setup
@@ -50,55 +46,47 @@ Then invoke:
 /plan-todo-workflow:implement
 ```
 
-## Puku
-
-Puku validates the `.puku-plugin/plugin.json` manifest and the bundled `.puku-plugin/marketplace.json`.
-
-```bash
-puku-cli plugin marketplace add Abbiirr/plan-todo-workflow
-puku-cli plugin install plan-todo-workflow@plan-todo-workflow
-```
-
-For local testing from this repo:
-
-```bash
-puku-cli plugin marketplace add .
-puku-cli plugin install plan-todo-workflow@plan-todo-workflow
-```
-
-Direct development loading also works:
-
-```bash
-puku-cli --plugin-dir /path/to/plan-todo-workflow/plugins/plan-todo-workflow
-```
-
-Current local test note: `puku-cli plugin marketplace add /path/to/repo` failed on this machine before reading the manifest with `Failed to parse marketplace file at undefined`. Direct `--plugin-dir` loading and `puku-cli plugin validate` both pass.
-
 ## OpenCode
 
-OpenCode does not use the Codex/Claude marketplace manifests. Use the bundled OpenCode config or copy the settings into your project.
-
-Project-local config:
+Use a checkout of this repo and point OpenCode at the plugin module:
 
 ```json
 {
-  "$schema": "https://opencode.ai/config.json",
-  "plugin": ["./opencode/plan-todo-workflow.ts"],
-  "command": {
-    "setup": {
-      "description": "Plan Todo Workflow setup mode",
-      "template": "Use Plan Todo Workflow setup mode."
-    },
-    "research": {
-      "description": "Plan Todo Workflow research mode",
-      "template": "Use Plan Todo Workflow research mode."
-    },
-    "implement": {
-      "description": "Plan Todo Workflow implement mode",
-      "template": "Use Plan Todo Workflow implement mode."
-    }
-  }
+  "plugin": ["/absolute/path/to/plan-todo-workflow/opencode/plan-todo-workflow.ts"]
 }
 ```
 
-This repo already includes `.opencode/opencode.json` for local smoke testing. Marketplace installs for Codex/Claude/Puku do not configure OpenCode automatically.
+Install command files globally:
+
+```bash
+mkdir -p ~/.config/opencode/commands
+ln -sf /absolute/path/to/plan-todo-workflow/.opencode/commands/*.md ~/.config/opencode/commands/
+```
+
+Or copy `.opencode/commands/*.md` into a project’s `.opencode/commands/`.
+
+Modes:
+
+```bash
+opencode run --command setup
+opencode run --command research
+opencode run --command implement
+```
+
+## Puku
+
+Direct plugin loading:
+
+```bash
+puku-cli --plugin-dir /absolute/path/to/plan-todo-workflow/plugins/plan-todo-workflow
+```
+
+Modes:
+
+```text
+/plan-todo-workflow:setup
+/plan-todo-workflow:research
+/plan-todo-workflow:implement
+```
+
+Puku marketplace metadata is included and validates. Current local test note: `puku-cli plugin marketplace add /path/to/repo` failed on this machine before reading the manifest with `Failed to parse marketplace file at undefined`. Direct `--plugin-dir` loading and `puku-cli plugin validate` both pass.
