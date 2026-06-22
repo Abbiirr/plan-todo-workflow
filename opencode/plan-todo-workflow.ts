@@ -7,15 +7,25 @@ Make missing workflow structure explicit, preserve existing content, and finish 
 Start by reading PLAN.md, TODO.md, and TESTING.md if they exist. If a local planflow script exists, run ./bin/planflow setup and ./bin/planflow validate.`,
   research: `You are running Plan Todo Workflow research mode.
 
-Read PLAN.md, TODO.md, and TESTING.md. Pick the next open checklist item unless one is specified.
-Gather the exact code, docs, commands, assumptions, and risks needed for implementation. Do not edit implementation code unless explicitly asked.
+Run ./bin/planflow research when available. This creates or refreshes PLAN.md, TODO.md, TESTING.md, and temp-research/.
 
-Start with ./bin/planflow status and ./bin/planflow prompt research when available.`,
+Research deeply before implementation:
+- Inspect relevant project files, commands, logs, docs, and APIs.
+- Use web search when current external facts, APIs, docs, changelogs, package behavior, or examples matter.
+- Write findings, evidence, commands run, and source links to temp-research/research-log.md.
+- Write assumptions, risks, unknowns, and open questions to temp-research/assumptions.md.
+- Write search queries, source URLs, dates, and relevance notes to temp-research/web-searches.md.
+- Write a compact reloadable summary to temp-research/context-summary.md.
+- Create or update PLAN.md, TODO.md, and TESTING.md from the research.
+
+Do not edit implementation code unless explicitly asked. Keep private chain-of-thought out of files; save concise rationale, evidence, assumptions, and decisions instead.`,
   implement: `You are running Plan Todo Workflow implement mode.
 
 Read PLAN.md, TODO.md, and TESTING.md. Pick the next open checklist item unless one is specified.
 Implement only that task, run its TESTING.md closing gate, and mark the TODO complete only after verification passes.
-Report changed files, exact test results, and the next open task.
+After the task passes, rewrite temp-research/context-summary.md for the next open TODO item and run ./bin/planflow checkpoint.
+Do not use /compact as the default cleanup step because it burns tokens summarizing the old transcript.
+Report changed files, exact test results, checkpoint path, and the next open task.
 
 Start with ./bin/planflow validate and ./bin/planflow prompt implement when available.`,
 }

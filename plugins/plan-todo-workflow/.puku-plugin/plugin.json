@@ -12,6 +12,5 @@
     "testing",
     "workflow",
     "agent"
-  ],
-  "skills": "./skills/"
+  ]
 }

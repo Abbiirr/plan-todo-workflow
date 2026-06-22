@@ -1,9 +1,11 @@
 ---
-name: setup
+name: plan-todo-setup
 description: Set up or audit a PLAN.md, TODO.md, and TESTING.md workflow before long-running agent work. Use when the user invokes setup mode or asks to prepare the workflow.
 ---
 
 # Plan Todo Workflow: Setup
+
+Preferred slash command in Claude/Puku: `/plan-todo:setup`.
 
 You are in `setup` mode for the Plan Todo Workflow plugin.
 

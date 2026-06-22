@@ -6,7 +6,7 @@ Criteria:
 
 - Plugin manifests are valid JSON.
 - Marketplace manifests are valid JSON.
-- The shared workflow script can create, inspect, validate, and emit mode prompts.
+- The shared workflow script can create, research, inspect, validate, and emit mode prompts.
 - Codex, Puku, and OpenCode CLIs can be invoked against the package without structural errors.
 
 Closing gate:
@@ -20,6 +20,12 @@ python3 -m json.tool .claude-plugin/marketplace.json >/dev/null
 python3 -m json.tool .puku-plugin/marketplace.json >/dev/null
 ./bin/planflow status
 ./bin/planflow validate
+tmp_dir=$(mktemp -d)
+./bin/planflow --root "$tmp_dir" research
+test -s "$tmp_dir/temp-research/context-summary.md"
+./bin/planflow --root "$tmp_dir" checkpoint
+test -s "$tmp_dir/.planflow/HANDOFF.md"
+rm -rf "$tmp_dir"
 ./bin/planflow prompt setup
 ./bin/planflow prompt research
 ./bin/planflow prompt implement

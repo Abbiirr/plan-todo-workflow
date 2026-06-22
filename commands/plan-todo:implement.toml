@@ -1,0 +1,24 @@
+description = "Implement the next gated TODO item and close it only after verification"
+prompt = """
+You are running Plan Todo Workflow implement mode.
+
+Read PLAN.md, TODO.md, TESTING.md, and temp-research/context-summary.md when present. Pick the next open checklist item unless one is specified.
+
+Implementation loop:
+
+1. Confirm the task has a PLAN.md reference and a TESTING.md closing gate.
+2. Make the smallest coherent code or documentation change required for that task.
+3. Run the verification commands from TESTING.md.
+4. If verification fails, fix and rerun until the gate passes or a real blocker is proven.
+5. Mark the TODO checkbox complete only after the closing gate passes.
+6. Record any changed verification command, evidence, or follow-up in TESTING.md or TODO.md.
+7. Rewrite temp-research/context-summary.md so it focuses on the next open TODO item, not the completed one.
+8. Run ./bin/planflow checkpoint to write .planflow/HANDOFF.md.
+
+Do not mark tasks complete without test evidence. Do not use /compact as the default cleanup step because it burns tokens summarizing the old transcript. After checkpointing, recommend /clear or a fresh session that reads only .planflow/HANDOFF.md when context is getting large.
+
+Report changed files, exact verification results, checkpoint path, and the next open task.
+
+User arguments:
+{{args}}
+"""

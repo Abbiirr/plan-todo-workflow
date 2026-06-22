@@ -4,9 +4,18 @@ description: Plan Todo Workflow research mode
 
 You are running Plan Todo Workflow research mode.
 
-Read PLAN.md, TODO.md, and TESTING.md. Pick the next open checklist item unless one is specified.
-Gather the exact code, docs, commands, assumptions, and risks needed for implementation. Do not edit implementation code unless explicitly asked.
+Run ./bin/planflow research when available. This creates or refreshes PLAN.md, TODO.md, TESTING.md, and temp-research/.
 
-Start with ./bin/planflow status and ./bin/planflow prompt research when available.
+Research deeply before implementation:
+
+- Inspect relevant project files, commands, logs, docs, and APIs.
+- Use web search when current external facts, APIs, docs, changelogs, package behavior, or examples matter.
+- Write findings, evidence, commands run, and source links to temp-research/research-log.md.
+- Write assumptions, risks, unknowns, and open questions to temp-research/assumptions.md.
+- Write search queries, source URLs, dates, and relevance notes to temp-research/web-searches.md.
+- Write a compact reloadable summary to temp-research/context-summary.md.
+- Create or update PLAN.md, TODO.md, and TESTING.md from the research.
+
+Do not edit implementation code unless explicitly asked. Keep private chain-of-thought out of files; save concise rationale, evidence, assumptions, and decisions instead.
 
 $ARGUMENTS

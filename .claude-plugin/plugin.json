@@ -13,6 +13,5 @@
     "workflow",
     "agent"
   ],
-  "skills": "./skills/",
   "defaultEnabled": true
 }

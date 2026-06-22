@@ -1,9 +1,11 @@
 ---
-name: implement
+name: plan-todo-implement
 description: Implement the next open TODO item from PLAN.md/TODO.md/TESTING.md and close it only after verification passes. Use when the user invokes implement mode.
 ---
 
 # Plan Todo Workflow: Implement
+
+Preferred slash command in Claude/Puku: `/plan-todo:implement`.
 
 You are in `implement` mode for the Plan Todo Workflow plugin.
 
@@ -24,10 +26,14 @@ Implementation loop:
 4. If verification fails, fix and rerun until the gate passes or a real blocker is proven.
 5. Mark the TODO checkbox complete only after the closing gate passes.
 6. Record any changed verification command, evidence, or follow-up in `TESTING.md` or `TODO.md`.
+7. Rewrite `temp-research/context-summary.md` so it focuses on the next open TODO item, not the completed one.
+8. Run `./bin/planflow checkpoint` to write `.planflow/HANDOFF.md`.
 
 Rules:
 
 - Do not mark tasks complete without test evidence.
 - Do not skip gates silently. If a gate cannot run, record the exact blocker.
+- Do not use `/compact` as the default cleanup step; it burns tokens summarizing the old transcript.
+- After checkpointing, recommend `/clear` or a fresh session that reads only `.planflow/HANDOFF.md` when context is getting large.
 - Preserve existing user changes and avoid unrelated refactors.
-- End with changed files, verification results, and the next open task.
+- End with changed files, verification results, checkpoint path, and the next open task.

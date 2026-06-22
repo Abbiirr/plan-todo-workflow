@@ -1,0 +1,11 @@
+description = "Write a compact handoff file before clearing context or starting a fresh session"
+prompt = """
+You are running Plan Todo Workflow checkpoint mode.
+
+Run ./bin/planflow checkpoint when available. This writes .planflow/HANDOFF.md as a minimal reload point for /clear, a brand-new session, or agent handoff.
+
+Use this when context is getting large. Do not use /compact by default because summarizing the old transcript burns tokens. After checkpointing, clear the conversation or start a new session and resume from .planflow/HANDOFF.md.
+
+User arguments:
+{{args}}
+"""

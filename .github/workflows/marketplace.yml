@@ -37,6 +37,7 @@ jobs:
         run: |
           sh -n bin/planflow
           sh -n scripts/sync-plugin-copy.sh
+          sh -n scripts/planflow-loop.sh
 
       - name: Ensure distribution copy is synced
         run: |
@@ -45,8 +46,15 @@ jobs:
 
       - name: Validate workflow files
         run: |
+          python3 -m unittest discover -s tests -v
           ./bin/planflow status
           ./bin/planflow validate
+          tmp_dir="$(mktemp -d)"
+          ./bin/planflow --root "$tmp_dir" research
+          test -s "$tmp_dir/temp-research/context-summary.md"
+          ./bin/planflow --root "$tmp_dir" checkpoint
+          test -s "$tmp_dir/.planflow/HANDOFF.md"
+          rm -rf "$tmp_dir"
           ./bin/planflow prompt setup >/dev/null
           ./bin/planflow prompt research >/dev/null
           ./bin/planflow prompt implement >/dev/null

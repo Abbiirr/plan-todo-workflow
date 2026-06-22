@@ -12,6 +12,8 @@ from pathlib import Path
 
 
 WORKFLOW_FILES = ("PLAN.md", "TODO.md", "TESTING.md")
+RESEARCH_DIR = "temp-research"
+PLANFLOW_DIR = ".planflow"
 CHECKBOX_RE = re.compile(r"^(?P<indent>\s*)[-*]\s+\[(?P<mark>[ xX])\]\s+(?P<body>.+?)\s*$")
 PLAN_REF_RE = re.compile(r"\bPLAN\.md(?:#[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+)?\b")
 
@@ -101,6 +103,73 @@ Closing gate:
 """
 
 
+def research_templates(root: Path) -> dict[str, str]:
+    return {
+        "README.md": f"""# Temporary Research
+
+This folder stores durable research context for the PLAN/TODO/TESTING workflow in `{root}`.
+
+Use it for findings, evidence, search logs, assumptions, decisions, and context summaries that may be useful later. Keep private chain-of-thought out of this folder; write concise rationale and evidence instead.
+
+Suggested lifecycle:
+
+1. Create or refresh research notes during `research` mode.
+2. Refer back to these files during `implement` mode.
+3. Delete or archive this folder after the work is complete if the context is no longer useful.
+""",
+        "research-log.md": """# Research Log
+
+## Current Objective
+
+- Record the feature, bug, or task being researched.
+
+## Findings
+
+- Add code paths, docs, APIs, logs, traces, commands, screenshots, and other evidence.
+
+## Decisions
+
+- Record decisions made from the research and link them back to PLAN.md when they become durable.
+""",
+        "assumptions.md": """# Assumptions And Open Questions
+
+## Assumptions
+
+- List assumptions that need to stay visible during implementation.
+
+## Open Questions
+
+- List unknowns, blockers, and follow-up checks.
+""",
+        "web-searches.md": """# Web Searches And External References
+
+## Searches
+
+- Record search query, date, source URL, and short relevance note.
+
+## References
+
+- Add external docs, issues, API pages, changelogs, or examples.
+""",
+        "context-summary.md": """# Context Summary
+
+Summarize the research in compact form so future agent turns can reload context without reading every raw note.
+
+## Next Implementation Target
+
+- TODO item:
+- PLAN.md reference:
+- TESTING.md gate:
+
+## Implementation Notes
+
+- Files likely to change:
+- Constraints:
+- Verification:
+""",
+    }
+
+
 def command_setup(args: argparse.Namespace) -> int:
     root = Path(args.root).resolve()
     root.mkdir(parents=True, exist_ok=True)
@@ -117,6 +186,144 @@ def command_setup(args: argparse.Namespace) -> int:
         print("created: " + ", ".join(created))
     else:
         print("workflow files already exist")
+    return command_status(args)
+
+
+def ensure_workflow_files(root: Path) -> list[str]:
+    root.mkdir(parents=True, exist_ok=True)
+    created = []
+    templates = {
+        "PLAN.md": plan_template(),
+        "TODO.md": todo_template(),
+        "TESTING.md": testing_template(),
+    }
+    for filename, content in templates.items():
+        if write_if_missing(root / filename, content):
+            created.append(filename)
+    return created
+
+
+def ensure_research_context(root: Path) -> list[str]:
+    research_dir = root / RESEARCH_DIR
+    research_dir.mkdir(exist_ok=True)
+    created = []
+    for filename, content in research_templates(root).items():
+        if write_if_missing(research_dir / filename, content):
+            created.append(filename)
+    return created
+
+
+def first_heading_or_placeholder(text: str, placeholder: str) -> str:
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped and not stripped.startswith("#"):
+            return stripped
+    return placeholder
+
+
+def clipped(text: str, max_chars: int) -> str:
+    stripped = text.strip()
+    if len(stripped) <= max_chars:
+        return stripped
+    return stripped[:max_chars].rstrip() + "\n\n[clipped]"
+
+
+def command_checkpoint(args: argparse.Namespace) -> int:
+    root = Path(args.root).resolve()
+    ensure_research_context(root)
+    planflow_dir = root / PLANFLOW_DIR
+    planflow_dir.mkdir(exist_ok=True)
+
+    todos = parse_todos(read_text(root / "TODO.md"))
+    open_items = [item for item in todos if not item.checked]
+    next_item = (
+        f"TODO.md line {open_items[0].line}: {open_items[0].body}"
+        if open_items
+        else "No open TODO item found."
+    )
+
+    plan_text = read_text(root / "PLAN.md")
+    testing_text = read_text(root / "TESTING.md")
+    context_summary = read_text(root / RESEARCH_DIR / "context-summary.md")
+    assumptions = read_text(root / RESEARCH_DIR / "assumptions.md")
+
+    handoff = f"""# Planflow Handoff
+
+This file is a compact reload point for fresh agent context. Use it before `/clear`, a brand-new terminal session, or a new agent thread.
+
+## Fresh Context Prompt
+
+Continue this PLAN/TODO/TESTING workflow from this handoff. Read this file first. Only open `PLAN.md`, `TODO.md`, `TESTING.md`, or `temp-research/` files when the handoff is not enough. Preserve the next task and verification gate. Do not summarize the old transcript.
+
+## Workflow Root
+
+`{root}`
+
+## Plan Snapshot
+
+{first_heading_or_placeholder(plan_text, "No PLAN.md content found.")}
+
+## Next Open TODO
+
+{next_item}
+
+## Testing Gate Snapshot
+
+{clipped(testing_text, 1600) or "No TESTING.md content found."}
+
+## Research Context Summary
+
+{clipped(context_summary, 2400) or "No temp-research/context-summary.md content found."}
+
+## Assumptions And Open Questions
+
+{clipped(assumptions, 1200) or "No temp-research/assumptions.md content found."}
+
+## Recommended Fresh-Context Commands
+
+Codex CLI:
+
+```text
+/clear
+Read .planflow/HANDOFF.md and continue with the next open task.
+```
+
+Claude/Puku:
+
+```text
+/clear
+Read .planflow/HANDOFF.md and continue with /plan-todo:implement.
+```
+
+New shell session alternative:
+
+```bash
+codex "Read .planflow/HANDOFF.md and continue with the next open task."
+claude --plugin-dir /path/to/plan-todo-workflow/plugins/plan-todo-workflow "Read .planflow/HANDOFF.md and continue with /plan-todo:implement."
+puku-cli --plugin-dir /path/to/plan-todo-workflow/plugins/plan-todo-workflow "Read .planflow/HANDOFF.md and continue with /plan-todo:implement."
+```
+"""
+    handoff_path = planflow_dir / "HANDOFF.md"
+    handoff_path.write_text(handoff, encoding="utf-8")
+    print(f"checkpoint: {handoff_path}")
+    print("fresh prompt: Read .planflow/HANDOFF.md and continue with the next open task.")
+    return 0
+
+
+def command_research(args: argparse.Namespace) -> int:
+    root = Path(args.root).resolve()
+    created_docs = ensure_workflow_files(root)
+    created_research = ensure_research_context(root)
+
+    if created_docs:
+        print("created workflow files: " + ", ".join(created_docs))
+    else:
+        print("workflow files already exist")
+    if created_research:
+        print("created research files: " + ", ".join(created_research))
+    else:
+        print("research files already exist")
+    print(f"research context: {root / RESEARCH_DIR}")
     return command_status(args)
 
 
@@ -182,13 +389,31 @@ Create or audit PLAN.md, TODO.md, and TESTING.md. Do not implement feature code.
 Make missing workflow structure explicit, preserve existing content, and finish with readiness for research mode.""",
         "research": """You are running Plan Todo Workflow research mode.
 
-Read PLAN.md, TODO.md, and TESTING.md. Pick the next open checklist item unless one is specified.
-Gather the exact code, docs, commands, assumptions, and risks needed for implementation. Do not edit implementation code unless explicitly asked.""",
+First run ./bin/planflow research. This creates or refreshes PLAN.md, TODO.md, TESTING.md, and temp-research/.
+
+Research mode is the deep context-building phase. Read existing project files, inspect code, run safe diagnostic commands, and use web search when current external facts, APIs, docs, changelogs, or examples are needed.
+
+Write durable research artifacts under temp-research/:
+- research-log.md: findings, evidence, source links, commands run, and decisions.
+- assumptions.md: assumptions, risks, unknowns, and open questions.
+- web-searches.md: search queries, source URLs, dates, and relevance notes.
+- context-summary.md: compact summary for future agent turns.
+
+Then create or update PLAN.md, TODO.md, and TESTING.md from the research. Keep private chain-of-thought out of files; write concise rationale, evidence, and decisions instead.
+
+Do not edit implementation code in research mode unless explicitly asked. End by stating whether the plan is ready for implement mode.""",
         "implement": """You are running Plan Todo Workflow implement mode.
 
 Read PLAN.md, TODO.md, and TESTING.md. Pick the next open checklist item unless one is specified.
 Implement only that task, run its TESTING.md closing gate, and mark the TODO complete only after verification passes.
-Report changed files, exact test results, and the next open task.""",
+After the task passes, rewrite temp-research/context-summary.md for the next open TODO item and run ./bin/planflow checkpoint.
+Do not use /compact as the default cleanup step because it burns tokens summarizing the old transcript.
+Report changed files, exact test results, checkpoint path, and the next open task.""",
+        "checkpoint": """You are running Plan Todo Workflow checkpoint mode.
+
+Run ./bin/planflow checkpoint. This writes .planflow/HANDOFF.md as a minimal reload point for /clear, new sessions, or agent handoff.
+
+Use this when context is getting large. After checkpointing, clear the conversation or start a new session and resume from .planflow/HANDOFF.md instead of replaying all research notes. Avoid /compact by default because summarizing the old transcript burns tokens.""",
     }
     return prompts[mode]
 
@@ -209,6 +434,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     for name, func in (
         ("setup", command_setup),
+        ("research", command_research),
+        ("checkpoint", command_checkpoint),
         ("status", command_status),
         ("validate", command_validate),
     ):
@@ -216,7 +443,7 @@ def build_parser() -> argparse.ArgumentParser:
         subparser.set_defaults(func=func)
 
     prompt_parser = subparsers.add_parser("prompt")
-    prompt_parser.add_argument("mode", choices=("setup", "research", "implement"))
+    prompt_parser.add_argument("mode", choices=("setup", "research", "implement", "checkpoint"))
     prompt_parser.set_defaults(func=command_prompt)
     return parser
 

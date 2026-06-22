@@ -41,9 +41,10 @@ claude plugin install plan-todo-workflow@plan-todo-workflow
 Modes:
 
 ```text
-/plan-todo-workflow:setup
-/plan-todo-workflow:research
-/plan-todo-workflow:implement
+/plan-todo:setup
+/plan-todo:research
+/plan-todo:implement
+/plan-todo:checkpoint
 ```
 
 ## OpenCode
@@ -84,9 +85,22 @@ puku-cli --plugin-dir /absolute/path/to/plan-todo-workflow/plugins/plan-todo-wor
 Modes:
 
 ```text
-/plan-todo-workflow:setup
-/plan-todo-workflow:research
-/plan-todo-workflow:implement
+/plan-todo:setup
+/plan-todo:research
+/plan-todo:implement
+/plan-todo:checkpoint
 ```
 
 Puku marketplace metadata is included and validates. Current local test note: `puku-cli plugin marketplace add /path/to/repo` failed on this machine before reading the manifest with `Failed to parse marketplace file at undefined`. Direct `--plugin-dir` loading and `puku-cli plugin validate` both pass.
+
+## Long Runs Without Context Burn
+
+Do not run one giant session for hours. Use the loop script so each TODO item gets a fresh model context:
+
+```bash
+./scripts/planflow-loop.sh --agent puku --max-iterations 20
+./scripts/planflow-loop.sh --agent codex --max-iterations 20
+./scripts/planflow-loop.sh --agent opencode --max-iterations 20
+```
+
+Each iteration reads `.planflow/HANDOFF.md`, works one checklist item, checkpoints, exits, and starts the next iteration fresh.

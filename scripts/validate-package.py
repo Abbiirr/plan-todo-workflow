@@ -13,7 +13,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_NAME = "plan-todo-workflow"
 DIST = ROOT / "plugins" / PLUGIN_NAME
-SKILLS = ("setup", "research", "implement")
+SKILLS = {
+    "plan-todo-setup": "plan-todo-setup",
+    "plan-todo-research": "plan-todo-research",
+    "plan-todo-implement": "plan-todo-implement",
+}
+COMMANDS = (
+    "plan-todo:setup",
+    "plan-todo:research",
+    "plan-todo:implement",
+    "plan-todo:checkpoint",
+)
 
 
 def fail(message: str) -> None:
@@ -106,6 +116,7 @@ def validate_dist_copy() -> None:
         DIST / ".claude-plugin" / "marketplace.json",
         DIST / ".puku-plugin" / "marketplace.json",
         DIST / "scripts" / "sync-plugin-copy.sh",
+        DIST / "scripts" / "planflow-loop.sh",
         DIST / "scripts" / "validate-package.py",
     )
     for path in forbidden:
@@ -118,6 +129,8 @@ def validate_dist_copy() -> None:
         ".puku-plugin/plugin.json",
         "README.md",
         "package.json",
+        "scripts/planflow.py",
+        "opencode/plan-todo-workflow.ts",
     ]
     for file_name in root_files:
         root_path = ROOT / file_name
@@ -125,11 +138,19 @@ def validate_dist_copy() -> None:
         if root_path.read_text(encoding="utf-8") != dist_path.read_text(encoding="utf-8"):
             fail(f"distribution copy out of sync: {file_name}")
 
-    for skill in SKILLS:
-        root_skill = ROOT / "skills" / skill / "SKILL.md"
-        dist_skill = DIST / "skills" / skill / "SKILL.md"
+    for skill_dir in SKILLS:
+        root_skill = ROOT / "skills" / skill_dir / "SKILL.md"
+        dist_skill = DIST / "skills" / skill_dir / "SKILL.md"
         if root_skill.read_text(encoding="utf-8") != dist_skill.read_text(encoding="utf-8"):
-            fail(f"distribution skill out of sync: {skill}")
+            fail(f"distribution skill out of sync: {skill_dir}")
+
+    for command in COMMANDS:
+        root_command = ROOT / "commands" / f"{command}.toml"
+        dist_command = DIST / "commands" / f"{command}.toml"
+        if not root_command.exists():
+            fail(f"missing command file: {rel(root_command)}")
+        if root_command.read_text(encoding="utf-8") != dist_command.read_text(encoding="utf-8"):
+            fail(f"distribution command out of sync: {command}")
 
 
 def validate_open_code() -> None:
@@ -137,7 +158,7 @@ def validate_open_code() -> None:
     plugins = config.get("plugin")
     if plugins != ["../opencode/plan-todo-workflow.ts"]:
         fail(".opencode/opencode.json must load ../opencode/plan-todo-workflow.ts")
-    for command in SKILLS:
+    for command in ("setup", "research", "implement"):
         path = ROOT / ".opencode" / "commands" / f"{command}.md"
         if not path.exists():
             fail(f"missing OpenCode command: {rel(path)}")
@@ -162,9 +183,14 @@ def main() -> int:
     if package_json.get("version") not in versions:
         fail("package.json version must match plugin manifests")
 
-    for skill in SKILLS:
-        validate_skill(ROOT / "skills" / skill / "SKILL.md", skill)
-        validate_skill(DIST / "skills" / skill / "SKILL.md", skill)
+    for skill_dir, skill_name in SKILLS.items():
+        validate_skill(ROOT / "skills" / skill_dir / "SKILL.md", skill_name)
+        validate_skill(DIST / "skills" / skill_dir / "SKILL.md", skill_name)
+
+    claude_manifest = load_json(ROOT / ".claude-plugin" / "plugin.json")
+    puku_manifest = load_json(ROOT / ".puku-plugin" / "plugin.json")
+    if "skills" in claude_manifest or "skills" in puku_manifest:
+        fail("Claude/Puku manifests must omit skills so slash commands stay namespaced as /plan-todo:*")
 
     validate_codex_marketplace()
     validate_claude_like_marketplace(ROOT / ".claude-plugin" / "marketplace.json")
@@ -175,6 +201,9 @@ def main() -> int:
     for executable in (ROOT / "bin" / "planflow", ROOT / "scripts" / "sync-plugin-copy.sh"):
         if not os.access(executable, os.X_OK):
             fail(f"expected executable bit on {rel(executable)}")
+
+    if "research" not in load_json(ROOT / "package.json").get("scripts", {}):
+        fail("package.json should expose a research script")
 
     print("package validation: passed")
     return 0

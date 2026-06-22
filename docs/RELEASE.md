@@ -22,7 +22,9 @@ python3 -m json.tool .puku-plugin/plugin.json >/dev/null
 python3 -m json.tool .agents/plugins/marketplace.json >/dev/null
 python3 -m json.tool .claude-plugin/marketplace.json >/dev/null
 python3 -m json.tool .puku-plugin/marketplace.json >/dev/null
+python3 -m unittest discover -s tests -v
 ./bin/planflow validate
+sh -n scripts/planflow-loop.sh
 puku-cli plugin validate .
 python3 /home/bs01763/.codex/skills/.system/plugin-creator/scripts/validate_plugin.py .
 ```
@@ -30,9 +32,9 @@ python3 /home/bs01763/.codex/skills/.system/plugin-creator/scripts/validate_plug
 4. Smoke-test local loading:
 
 ```bash
-puku-cli --plugin-dir "$PWD" -p '/plan-todo-workflow:setup
+puku-cli --plugin-dir "$PWD" -p '/plan-todo:setup
 Reply only with PUKU_OK.' --tools '' --no-session-persistence --max-budget-usd 0.02
-puku-cli --plugin-dir "$PWD/plugins/plan-todo-workflow" -p '/plan-todo-workflow:setup
+puku-cli --plugin-dir "$PWD/plugins/plan-todo-workflow" -p '/plan-todo:setup
 Reply only with PUKU_DIST_OK.' --tools '' --no-session-persistence --max-budget-usd 0.02
 opencode run --dir "$PWD" --command setup 'Reply only with OPENCODE_OK.'
 ```
