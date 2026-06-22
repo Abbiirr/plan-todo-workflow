@@ -1,0 +1,20 @@
+{
+  "name": "plan-todo-workflow",
+  "metadata": {
+    "description": "PLAN.md, TODO.md, and TESTING.md workflow modes for long-running coding agents."
+  },
+  "owner": {
+    "name": "Abbiirr"
+  },
+  "plugins": [
+    {
+      "name": "plan-todo-workflow",
+      "source": "./plugins/plan-todo-workflow",
+      "description": "Run setup, research, and implement modes against PLAN.md, TODO.md, and TESTING.md.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Abbiirr"
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "plan-todo-workflow",
+  "version": "0.1.0",
+  "description": "Cross-agent PLAN.md TODO.md TESTING.md workflow plugin.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "validate": "python3 scripts/planflow.py validate",
+    "status": "python3 scripts/planflow.py status",
+    "setup-workflow": "python3 scripts/planflow.py setup"
+  }
+}

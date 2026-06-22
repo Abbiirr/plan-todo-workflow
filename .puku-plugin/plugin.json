@@ -1,0 +1,17 @@
+{
+  "name": "plan-todo-workflow",
+  "version": "0.1.0",
+  "description": "Run PLAN.md, TODO.md, and TESTING.md as a gated long-running agent workflow.",
+  "author": {
+    "name": "Local developer"
+  },
+  "license": "MIT",
+  "keywords": [
+    "planning",
+    "todo",
+    "testing",
+    "workflow",
+    "agent"
+  ],
+  "skills": "./skills/"
+}

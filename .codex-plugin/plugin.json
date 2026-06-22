@@ -1,0 +1,35 @@
+{
+  "name": "plan-todo-workflow",
+  "version": "0.1.0",
+  "description": "Run PLAN.md, TODO.md, and TESTING.md as a gated long-running agent workflow.",
+  "author": {
+    "name": "Local developer"
+  },
+  "license": "MIT",
+  "keywords": [
+    "planning",
+    "todo",
+    "testing",
+    "workflow",
+    "agent"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Plan Todo Workflow",
+    "shortDescription": "Drive PLAN/TODO/TESTING.md workflows with gated modes.",
+    "longDescription": "Plan Todo Workflow packages setup, research, and implementation modes for agents that work from PLAN.md, TODO.md, and TESTING.md with explicit verification gates.",
+    "developerName": "Local developer",
+    "category": "Productivity",
+    "capabilities": [
+      "Workflow",
+      "Planning",
+      "Validation"
+    ],
+    "defaultPrompt": [
+      "Run the plan workflow setup mode.",
+      "Research the next open TODO item.",
+      "Implement the next gated TODO item."
+    ],
+    "brandColor": "#2563EB"
+  }
+}
