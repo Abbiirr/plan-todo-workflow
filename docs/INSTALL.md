@@ -57,6 +57,12 @@ From the target project:
 /absolute/path/to/plan-todo-workflow/scripts/install-opencode-project.sh
 ```
 
+Windows PowerShell:
+
+```powershell
+K:\path\to\plan-todo-workflow\scripts\install-opencode-project.ps1
+```
+
 Or add the config manually:
 
 ```json
@@ -127,6 +133,14 @@ Do not run one giant session for hours. Use the loop script so each TODO item ge
 ./scripts/planflow-loop.sh --agent puku --max-iterations 20
 ./scripts/planflow-loop.sh --agent codex --max-iterations 20
 ./scripts/planflow-loop.sh --agent opencode --max-iterations 20
+```
+
+Windows PowerShell:
+
+```powershell
+.\scripts\planflow-loop.ps1 -Agent puku -MaxIterations 20
+.\scripts\planflow-loop.ps1 -Agent codex -MaxIterations 20
+.\scripts\planflow-loop.ps1 -Agent opencode -MaxIterations 20
 ```
 
 Each iteration reads `.planflow/HANDOFF.md`, works one checklist item, checkpoints, exits, and starts the next iteration fresh.

@@ -20,10 +20,10 @@ SKILLS = {
     "plan-todo-implement": "plan-todo-implement",
 }
 COMMANDS = (
-    "plan-todo:setup",
-    "plan-todo:research",
-    "plan-todo:implement",
-    "plan-todo:checkpoint",
+    "plan-todo-setup",
+    "plan-todo-research",
+    "plan-todo-implement",
+    "plan-todo-checkpoint",
 )
 
 
@@ -119,6 +119,7 @@ def validate_dist_copy() -> None:
         DIST / ".puku-plugin" / "marketplace.json",
         DIST / "scripts" / "sync-plugin-copy.sh",
         DIST / "scripts" / "planflow-loop.sh",
+        DIST / "scripts" / "planflow-loop.ps1",
         DIST / "scripts" / "validate-package.py",
     )
     for path in forbidden:
@@ -132,8 +133,13 @@ def validate_dist_copy() -> None:
         "README.md",
         "package.json",
         "scripts/planflow.py",
+        "scripts/run-planflow.mjs",
         "scripts/install-opencode-project.sh",
+        "scripts/install-opencode-project.ps1",
         "opencode/plan-todo-workflow.ts",
+        "bin/planflow",
+        "bin/planflow.cmd",
+        "bin/planflow.ps1",
     ]
     for file_name in root_files:
         root_path = ROOT / file_name
@@ -208,6 +214,15 @@ def main() -> int:
     ):
         if not os.access(executable, os.X_OK):
             fail(f"expected executable bit on {rel(executable)}")
+
+    for windows_entrypoint in (
+        ROOT / "bin" / "planflow.cmd",
+        ROOT / "bin" / "planflow.ps1",
+        ROOT / "scripts" / "install-opencode-project.ps1",
+        ROOT / "scripts" / "planflow-loop.ps1",
+    ):
+        if not windows_entrypoint.exists():
+            fail(f"missing Windows entrypoint: {rel(windows_entrypoint)}")
 
     if "research" not in load_json(ROOT / "package.json").get("scripts", {}):
         fail("package.json should expose a research script")

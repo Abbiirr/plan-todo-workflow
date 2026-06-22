@@ -5,9 +5,9 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "validate": "python3 scripts/planflow.py validate",
-    "status": "python3 scripts/planflow.py status",
-    "research": "python3 scripts/planflow.py research",
-    "setup-workflow": "python3 scripts/planflow.py setup"
+    "validate": "node scripts/run-planflow.mjs validate",
+    "status": "node scripts/run-planflow.mjs status",
+    "research": "node scripts/run-planflow.mjs research",
+    "setup-workflow": "node scripts/run-planflow.mjs setup"
   }
 }

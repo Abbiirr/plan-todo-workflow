@@ -54,6 +54,12 @@ OpenCode does not use the Codex or Claude marketplace manifests. Use a checkout 
 /absolute/path/to/plan-todo-workflow/scripts/install-opencode-project.sh
 ```
 
+Windows PowerShell:
+
+```powershell
+K:\path\to\plan-todo-workflow\scripts\install-opencode-project.ps1
+```
+
 Or add the config manually:
 
 ```json
@@ -175,6 +181,14 @@ For long unattended runs, use the outer loop instead of one giant agent session:
 ./scripts/planflow-loop.sh --agent opencode --max-iterations 20
 ```
 
+Windows PowerShell:
+
+```powershell
+.\scripts\planflow-loop.ps1 -Agent puku -MaxIterations 20
+.\scripts\planflow-loop.ps1 -Agent codex -MaxIterations 20
+.\scripts\planflow-loop.ps1 -Agent opencode -MaxIterations 20
+```
+
 That script starts a fresh agent process for each TODO item. Each iteration reads `.planflow/HANDOFF.md`, completes at most one checklist item, writes a new checkpoint, exits, and starts the next iteration with a clean model context.
 
 ## Shared Script
@@ -190,6 +204,19 @@ The plugin ships a small local helper:
 ./bin/planflow prompt setup
 ./bin/planflow prompt research
 ./bin/planflow prompt implement
+```
+
+Windows:
+
+```powershell
+.\bin\planflow.cmd setup
+.\bin\planflow.cmd research
+.\bin\planflow.cmd checkpoint
+.\bin\planflow.cmd status
+.\bin\planflow.cmd validate
+.\bin\planflow.cmd prompt setup
+.\bin\planflow.cmd prompt research
+.\bin\planflow.cmd prompt implement
 ```
 
 Use `PLANFLOW_ROOT=/path/to/project` when running the helper outside the target repo.
@@ -209,7 +236,9 @@ commands/plan-todo:*.toml              compatibility command files
 opencode/plan-todo-workflow.ts         OpenCode plugin
 .opencode/commands/                    OpenCode command files
 scripts/planflow.py                    Shared workflow engine
+scripts/install-opencode-project.ps1   Windows OpenCode project installer
 scripts/planflow-loop.sh               Fresh-process loop for long runs
+scripts/planflow-loop.ps1              Windows fresh-process loop for long runs
 ```
 
 ## Development

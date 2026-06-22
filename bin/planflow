@@ -2,4 +2,7 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-exec python3 "$SCRIPT_DIR/../scripts/planflow.py" "$@"
+if command -v python3 >/dev/null 2>&1; then
+  exec python3 "$SCRIPT_DIR/../scripts/planflow.py" "$@"
+fi
+exec python "$SCRIPT_DIR/../scripts/planflow.py" "$@"

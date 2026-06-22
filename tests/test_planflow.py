@@ -69,10 +69,10 @@ class PackageCommandTests(unittest.TestCase):
     def test_claude_and_puku_commands_are_namespaced(self) -> None:
         commands = ROOT / "commands"
         for command in (
-            "plan-todo:setup",
-            "plan-todo:research",
-            "plan-todo:implement",
-            "plan-todo:checkpoint",
+            "plan-todo-setup",
+            "plan-todo-research",
+            "plan-todo-implement",
+            "plan-todo-checkpoint",
         ):
             self.assertTrue((commands / f"{command}.toml").exists(), command)
 
@@ -92,6 +92,15 @@ class PackageCommandTests(unittest.TestCase):
             ROOT / ".puku-plugin" / "plugin.json",
         ):
             self.assertNotIn('"skills"', manifest.read_text(encoding="utf-8"))
+
+    def test_windows_entrypoints_exist(self) -> None:
+        for path in (
+            ROOT / "bin" / "planflow.cmd",
+            ROOT / "bin" / "planflow.ps1",
+            ROOT / "scripts" / "install-opencode-project.ps1",
+            ROOT / "scripts" / "planflow-loop.ps1",
+        ):
+            self.assertTrue(path.exists(), str(path))
 
 
 if __name__ == "__main__":

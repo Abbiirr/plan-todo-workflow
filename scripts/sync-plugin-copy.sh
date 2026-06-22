@@ -27,6 +27,7 @@ rm -f "$DIST_DIR/.claude-plugin/marketplace.json"
 rm -f "$DIST_DIR/.puku-plugin/marketplace.json"
 rm -f "$DIST_DIR/scripts/sync-plugin-copy.sh"
 rm -f "$DIST_DIR/scripts/planflow-loop.sh"
+rm -f "$DIST_DIR/scripts/planflow-loop.ps1"
 rm -f "$DIST_DIR/scripts/validate-package.py"
 find "$DIST_DIR" -type d -name "__pycache__" -prune -exec rm -rf {} +
 find "$DIST_DIR" -type f \( -name "*.pyc" -o -name "*.pyo" \) -delete

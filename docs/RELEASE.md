@@ -25,6 +25,7 @@ python3 -m json.tool .puku-plugin/marketplace.json >/dev/null
 python3 -m unittest discover -s tests -v
 ./bin/planflow validate
 sh -n scripts/planflow-loop.sh
+pwsh -NoProfile -File scripts/planflow-loop.ps1 -Agent codex -MaxIterations 0
 puku-cli plugin validate .
 python3 /home/bs01763/.codex/skills/.system/plugin-creator/scripts/validate_plugin.py .
 ```

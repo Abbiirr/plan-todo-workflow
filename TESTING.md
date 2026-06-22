@@ -30,3 +30,18 @@ rm -rf "$tmp_dir"
 ./bin/planflow prompt research
 ./bin/planflow prompt implement
 ```
+
+Windows smoke:
+
+```powershell
+python -m json.tool .codex-plugin/plugin.json > $null
+.\bin\planflow.cmd status
+.\bin\planflow.cmd validate
+$tmpDir = New-Item -ItemType Directory -Path ([System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), [System.IO.Path]::GetRandomFileName()))
+.\bin\planflow.cmd --root $tmpDir.FullName research
+Test-Path "$($tmpDir.FullName)\temp-research\context-summary.md"
+.\bin\planflow.cmd --root $tmpDir.FullName checkpoint
+Test-Path "$($tmpDir.FullName)\.planflow\HANDOFF.md"
+Remove-Item -LiteralPath $tmpDir.FullName -Recurse -Force
+.\bin\planflow.cmd prompt setup
+```
