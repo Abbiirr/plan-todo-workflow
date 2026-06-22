@@ -98,7 +98,7 @@ while [ "$iteration" -le "$MAX_ITERATIONS" ]; do
       ;;
     puku)
       # shellcheck disable=SC2086
-      puku-cli --plugin-dir "$PLUGIN_DIR" -p "/plan-todo:implement
+      puku-cli --plugin-dir "$PLUGIN_DIR" -p "/plan-todo-implement
 $(prompt_text)" ${PLANFLOW_PUKU_FLAGS:-}
       ;;
     opencode)

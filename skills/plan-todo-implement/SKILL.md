@@ -5,7 +5,7 @@ description: Implement the next open TODO item from PLAN.md/TODO.md/TESTING.md a
 
 # Plan Todo Workflow: Implement
 
-Preferred slash command in Claude/Puku: `/plan-todo:implement`.
+Preferred slash command in Claude/Puku: `/plan-todo-implement`.
 
 You are in `implement` mode for the Plan Todo Workflow plugin.
 

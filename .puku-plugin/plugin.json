@@ -1,6 +1,6 @@
 {
   "name": "plan-todo-workflow",
-  "version": "0.1.0",
+  "version": "0.1.0+codex.20260622082652",
   "description": "Run PLAN.md, TODO.md, and TESTING.md as a gated long-running agent workflow.",
   "author": {
     "name": "Local developer"

@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_NAME = "plan-todo-workflow"
 DIST = ROOT / "plugins" / PLUGIN_NAME
 SKILLS = {
+    "plan-todo-checkpoint": "plan-todo-checkpoint",
     "plan-todo-setup": "plan-todo-setup",
     "plan-todo-research": "plan-todo-research",
     "plan-todo-implement": "plan-todo-implement",
@@ -53,8 +54,9 @@ def validate_manifest(path: Path) -> dict:
     if payload.get("name") != PLUGIN_NAME:
         fail(f"{rel(path)} name must be {PLUGIN_NAME}")
     version = payload.get("version")
-    if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+", version):
-        fail(f"{rel(path)} version must be strict semver")
+    semver = r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?"
+    if not isinstance(version, str) or not re.fullmatch(semver, version):
+        fail(f"{rel(path)} version must be semver")
     if not payload.get("description"):
         fail(f"{rel(path)} must include description")
     return payload
@@ -130,6 +132,7 @@ def validate_dist_copy() -> None:
         "README.md",
         "package.json",
         "scripts/planflow.py",
+        "scripts/install-opencode-project.sh",
         "opencode/plan-todo-workflow.ts",
     ]
     for file_name in root_files:
@@ -158,7 +161,7 @@ def validate_open_code() -> None:
     plugins = config.get("plugin")
     if plugins != ["../opencode/plan-todo-workflow.ts"]:
         fail(".opencode/opencode.json must load ../opencode/plan-todo-workflow.ts")
-    for command in ("setup", "research", "implement"):
+    for command in ("setup", "research", "implement", "checkpoint"):
         path = ROOT / ".opencode" / "commands" / f"{command}.md"
         if not path.exists():
             fail(f"missing OpenCode command: {rel(path)}")
@@ -190,7 +193,7 @@ def main() -> int:
     claude_manifest = load_json(ROOT / ".claude-plugin" / "plugin.json")
     puku_manifest = load_json(ROOT / ".puku-plugin" / "plugin.json")
     if "skills" in claude_manifest or "skills" in puku_manifest:
-        fail("Claude/Puku manifests must omit skills so slash commands stay namespaced as /plan-todo:*")
+        fail("Claude/Puku manifests must omit skills so slash commands are discovered from skills/ as /plan-todo-*")
 
     validate_codex_marketplace()
     validate_claude_like_marketplace(ROOT / ".claude-plugin" / "marketplace.json")
@@ -198,7 +201,11 @@ def main() -> int:
     validate_dist_copy()
     validate_open_code()
 
-    for executable in (ROOT / "bin" / "planflow", ROOT / "scripts" / "sync-plugin-copy.sh"):
+    for executable in (
+        ROOT / "bin" / "planflow",
+        ROOT / "scripts" / "sync-plugin-copy.sh",
+        ROOT / "scripts" / "install-opencode-project.sh",
+    ):
         if not os.access(executable, os.X_OK):
             fail(f"expected executable bit on {rel(executable)}")
 

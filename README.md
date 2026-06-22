@@ -40,40 +40,66 @@ claude plugin install plan-todo-workflow@plan-todo-workflow
 Then run:
 
 ```text
-/plan-todo:setup
-/plan-todo:research
-/plan-todo:implement
-/plan-todo:checkpoint
+/plan-todo-setup
+/plan-todo-research
+/plan-todo-implement
+/plan-todo-checkpoint
 ```
 
 ### OpenCode
 
-OpenCode does not use the Codex or Claude marketplace manifests. Use a checkout of this repo and add the plugin to your project `opencode.json`:
+OpenCode does not use the Codex or Claude marketplace manifests. Use a checkout of this repo and add the plugin to your project `.opencode/opencode.json`:
+
+```bash
+/absolute/path/to/plan-todo-workflow/scripts/install-opencode-project.sh
+```
+
+Or add the config manually:
 
 ```json
 {
+  "$schema": "https://opencode.ai/config.json",
   "plugin": ["/absolute/path/to/plan-todo-workflow/opencode/plan-todo-workflow.ts"]
 }
 ```
 
-For commands, copy or symlink the bundled command files:
+Start the TUI from that project:
 
 ```bash
-mkdir -p ~/.config/opencode/commands
-ln -sf /absolute/path/to/plan-todo-workflow/.opencode/commands/*.md ~/.config/opencode/commands/
+opencode
 ```
 
-Then run:
+Then type the commands directly into the TUI input:
+
+```text
+/setup
+/research
+/implement
+/checkpoint
+```
+
+Headless runs work too:
 
 ```bash
 opencode run --command setup
 opencode run --command research
 opencode run --command implement
+opencode run --command checkpoint
 ```
+
+Project-local `.opencode/opencode.json` is the recommended path. In local testing, relying only on global OpenCode config could fail command resolution in some directories.
 
 ### Puku
 
-Puku direct plugin loading works:
+Puku uses the same slash commands as Claude Code. Inside an interactive Puku session, add the marketplace from the explicit Puku marketplace file:
+
+```text
+/plugin marketplace add /absolute/path/to/plan-todo-workflow/.puku-plugin/marketplace.json
+/plugin install plan-todo-workflow@plan-todo-workflow
+/reload-plugins
+```
+
+For one-off local testing, direct plugin loading also works:
 
 ```bash
 puku-cli --plugin-dir /absolute/path/to/plan-todo-workflow/plugins/plan-todo-workflow
@@ -82,13 +108,13 @@ puku-cli --plugin-dir /absolute/path/to/plan-todo-workflow/plugins/plan-todo-wor
 Then run:
 
 ```text
-/plan-todo:setup
-/plan-todo:research
-/plan-todo:implement
-/plan-todo:checkpoint
+/plan-todo-setup
+/plan-todo-research
+/plan-todo-implement
+/plan-todo-checkpoint
 ```
 
-Marketplace metadata is included, but local `puku-cli plugin marketplace add` currently fails on this machine before reading the manifest. Direct loading and validation pass.
+Note: `puku-cli plugin marketplace add /path/to/repo` currently fails on this machine before reading the manifest. The interactive `/plugin marketplace add /path/to/.puku-plugin/marketplace.json` path works.
 
 ## Commands
 
@@ -175,10 +201,11 @@ Use `PLANFLOW_ROOT=/path/to/project` when running the helper outside the target 
 .claude-plugin/marketplace.json        Claude Code marketplace
 .puku-plugin/marketplace.json          Puku marketplace metadata
 plugins/plan-todo-workflow/            Installable plugin package
-skills/plan-todo-setup/SKILL.md        setup mode skill
-skills/plan-todo-research/SKILL.md     research mode skill
-skills/plan-todo-implement/SKILL.md    implement mode skill
-commands/plan-todo:*.toml              Claude/Puku slash commands
+skills/plan-todo-setup/SKILL.md        setup mode skill, exposed as /plan-todo-setup
+skills/plan-todo-research/SKILL.md     research mode skill, exposed as /plan-todo-research
+skills/plan-todo-implement/SKILL.md    implement mode skill, exposed as /plan-todo-implement
+skills/plan-todo-checkpoint/SKILL.md   checkpoint mode skill, exposed as /plan-todo-checkpoint
+commands/plan-todo:*.toml              compatibility command files
 opencode/plan-todo-workflow.ts         OpenCode plugin
 .opencode/commands/                    OpenCode command files
 scripts/planflow.py                    Shared workflow engine

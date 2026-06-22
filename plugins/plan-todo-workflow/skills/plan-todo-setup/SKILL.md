@@ -5,7 +5,7 @@ description: Set up or audit a PLAN.md, TODO.md, and TESTING.md workflow before 
 
 # Plan Todo Workflow: Setup
 
-Preferred slash command in Claude/Puku: `/plan-todo:setup`.
+Preferred slash command in Claude/Puku: `/plan-todo-setup`.
 
 You are in `setup` mode for the Plan Todo Workflow plugin.
 

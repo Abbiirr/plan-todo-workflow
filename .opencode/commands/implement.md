@@ -10,6 +10,6 @@ After the task passes, rewrite temp-research/context-summary.md for the next ope
 Do not use /compact as the default cleanup step because it burns tokens summarizing the old transcript.
 Report changed files, exact test results, checkpoint path, and the next open task.
 
-Start with ./bin/planflow validate and ./bin/planflow prompt implement when available.
+Start with ./bin/planflow validate and ./bin/planflow prompt implement when available. If ./bin/planflow is missing, continue manually by reading PLAN.md, TODO.md, TESTING.md, and temp-research/context-summary.md if present.
 
 $ARGUMENTS

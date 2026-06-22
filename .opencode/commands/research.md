@@ -4,7 +4,7 @@ description: Plan Todo Workflow research mode
 
 You are running Plan Todo Workflow research mode.
 
-Run ./bin/planflow research when available. This creates or refreshes PLAN.md, TODO.md, TESTING.md, and temp-research/.
+Run ./bin/planflow research when available. If ./bin/planflow is missing, manually create or refresh PLAN.md, TODO.md, TESTING.md, and temp-research/.
 
 Research deeply before implementation:
 

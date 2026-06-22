@@ -4,10 +4,10 @@ const modePrompts: Record<string, string> = {
 Create or audit PLAN.md, TODO.md, and TESTING.md. Do not implement feature code.
 Make missing workflow structure explicit, preserve existing content, and finish with readiness for research mode.
 
-Start by reading PLAN.md, TODO.md, and TESTING.md if they exist. If a local planflow script exists, run ./bin/planflow setup and ./bin/planflow validate.`,
+Start by reading PLAN.md, TODO.md, and TESTING.md if they exist. If a local planflow script exists, run ./bin/planflow setup and ./bin/planflow validate. If ./bin/planflow is missing, continue manually using the workflow files.`,
   research: `You are running Plan Todo Workflow research mode.
 
-Run ./bin/planflow research when available. This creates or refreshes PLAN.md, TODO.md, TESTING.md, and temp-research/.
+Run ./bin/planflow research when available. If ./bin/planflow is missing, manually create or refresh PLAN.md, TODO.md, TESTING.md, and temp-research/.
 
 Research deeply before implementation:
 - Inspect relevant project files, commands, logs, docs, and APIs.
@@ -27,7 +27,11 @@ After the task passes, rewrite temp-research/context-summary.md for the next ope
 Do not use /compact as the default cleanup step because it burns tokens summarizing the old transcript.
 Report changed files, exact test results, checkpoint path, and the next open task.
 
-Start with ./bin/planflow validate and ./bin/planflow prompt implement when available.`,
+Start with ./bin/planflow validate and ./bin/planflow prompt implement when available. If ./bin/planflow is missing, continue manually by reading PLAN.md, TODO.md, TESTING.md, and temp-research/context-summary.md if present.`,
+  checkpoint: `You are running Plan Todo Workflow checkpoint mode.
+
+Run ./bin/planflow checkpoint when available. If ./bin/planflow is missing, manually write .planflow/HANDOFF.md as a compact reload point for a fresh session.
+Do not run transcript compaction by default. Report the handoff path and the next open TODO item if one is visible.`,
 }
 
 export const PlanTodoWorkflow = async () => {
@@ -47,6 +51,10 @@ export const PlanTodoWorkflow = async () => {
           description: "Plan Todo Workflow implement mode",
           template: modePrompts.implement,
         },
+        checkpoint: {
+          description: "Plan Todo Workflow checkpoint mode",
+          template: modePrompts.checkpoint,
+        },
       }
     },
     "command.execute.before": async (input: { command: string; arguments: string }, output: { parts: Array<{ type: "text"; text: string }> }) => {
@@ -59,7 +67,7 @@ export const PlanTodoWorkflow = async () => {
     },
     "experimental.chat.system.transform": async (_input, output) => {
       output.system.push(
-        "Plan Todo Workflow plugin is available. Treat :setup, :research, and :implement as requests to operate on PLAN.md, TODO.md, and TESTING.md with explicit verification gates. Prefer ./bin/planflow status, validate, and prompt when those scripts are present."
+        "Plan Todo Workflow plugin is available. Treat :setup, :research, :implement, and :checkpoint as requests to operate on PLAN.md, TODO.md, and TESTING.md with explicit verification gates. Prefer ./bin/planflow status, validate, prompt, and checkpoint when those scripts are present."
       )
     },
   }

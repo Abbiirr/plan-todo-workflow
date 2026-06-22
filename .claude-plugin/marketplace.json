@@ -9,7 +9,7 @@
       "name": "plan-todo-workflow",
       "source": "./plugins/plan-todo-workflow",
       "description": "Run setup, research, and implement modes against PLAN.md, TODO.md, and TESTING.md.",
-      "version": "0.1.0",
+      "version": "0.1.0+codex.20260622082652",
       "author": {
         "name": "Abbiirr"
       }

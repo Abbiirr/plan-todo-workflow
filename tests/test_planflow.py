@@ -76,10 +76,15 @@ class PackageCommandTests(unittest.TestCase):
         ):
             self.assertTrue((commands / f"{command}.toml").exists(), command)
 
-        for skill in ("plan-todo-setup", "plan-todo-research", "plan-todo-implement"):
+        for skill in (
+            "plan-todo-setup",
+            "plan-todo-research",
+            "plan-todo-implement",
+            "plan-todo-checkpoint",
+        ):
             self.assertTrue((ROOT / "skills" / skill / "SKILL.md").exists(), skill)
 
-        for bare_skill in ("setup", "research", "implement"):
+        for bare_skill in ("setup", "research", "implement", "checkpoint"):
             self.assertFalse((ROOT / "skills" / bare_skill).exists(), bare_skill)
 
         for manifest in (

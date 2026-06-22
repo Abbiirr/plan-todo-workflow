@@ -292,15 +292,15 @@ Claude/Puku:
 
 ```text
 /clear
-Read .planflow/HANDOFF.md and continue with /plan-todo:implement.
+Read .planflow/HANDOFF.md and continue with /plan-todo-implement.
 ```
 
 New shell session alternative:
 
 ```bash
 codex "Read .planflow/HANDOFF.md and continue with the next open task."
-claude --plugin-dir /path/to/plan-todo-workflow/plugins/plan-todo-workflow "Read .planflow/HANDOFF.md and continue with /plan-todo:implement."
-puku-cli --plugin-dir /path/to/plan-todo-workflow/plugins/plan-todo-workflow "Read .planflow/HANDOFF.md and continue with /plan-todo:implement."
+claude --plugin-dir /path/to/plan-todo-workflow/plugins/plan-todo-workflow "Read .planflow/HANDOFF.md and continue with /plan-todo-implement."
+puku-cli --plugin-dir /path/to/plan-todo-workflow/plugins/plan-todo-workflow "Read .planflow/HANDOFF.md and continue with /plan-todo-implement."
 ```
 """
     handoff_path = planflow_dir / "HANDOFF.md"

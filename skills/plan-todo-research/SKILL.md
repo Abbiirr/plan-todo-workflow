@@ -5,7 +5,7 @@ description: Run deep research for a PLAN/TODO/TESTING workflow, create or updat
 
 # Plan Todo Workflow: Research
 
-Preferred slash command in Claude/Puku: `/plan-todo:research`.
+Preferred slash command in Claude/Puku: `/plan-todo-research`.
 
 You are in `research` mode for the Plan Todo Workflow plugin.
 

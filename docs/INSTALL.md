@@ -41,42 +41,68 @@ claude plugin install plan-todo-workflow@plan-todo-workflow
 Modes:
 
 ```text
-/plan-todo:setup
-/plan-todo:research
-/plan-todo:implement
-/plan-todo:checkpoint
+/plan-todo-setup
+/plan-todo-research
+/plan-todo-implement
+/plan-todo-checkpoint
 ```
 
 ## OpenCode
 
-Use a checkout of this repo and point OpenCode at the plugin module:
+Use a checkout of this repo and point OpenCode at the plugin module from the target project's `.opencode/opencode.json`:
+
+From the target project:
+
+```bash
+/absolute/path/to/plan-todo-workflow/scripts/install-opencode-project.sh
+```
+
+Or add the config manually:
 
 ```json
 {
+  "$schema": "https://opencode.ai/config.json",
   "plugin": ["/absolute/path/to/plan-todo-workflow/opencode/plan-todo-workflow.ts"]
 }
 ```
 
-Install command files globally:
+Run from the target project:
 
 ```bash
-mkdir -p ~/.config/opencode/commands
-ln -sf /absolute/path/to/plan-todo-workflow/.opencode/commands/*.md ~/.config/opencode/commands/
+opencode
 ```
 
-Or copy `.opencode/commands/*.md` into a project’s `.opencode/commands/`.
+TUI modes, typed directly into the OpenCode input:
 
-Modes:
+```text
+/setup
+/research
+/implement
+/checkpoint
+```
+
+Headless modes:
 
 ```bash
 opencode run --command setup
 opencode run --command research
 opencode run --command implement
+opencode run --command checkpoint
 ```
+
+Use project-local config for reliable command resolution. Global command files are optional, but they are not the recommended install path.
 
 ## Puku
 
-Direct plugin loading:
+Puku uses the same slash commands as Claude Code. Inside an interactive Puku session:
+
+```text
+/plugin marketplace add /absolute/path/to/plan-todo-workflow/.puku-plugin/marketplace.json
+/plugin install plan-todo-workflow@plan-todo-workflow
+/reload-plugins
+```
+
+Direct one-off loading:
 
 ```bash
 puku-cli --plugin-dir /absolute/path/to/plan-todo-workflow/plugins/plan-todo-workflow
@@ -85,13 +111,13 @@ puku-cli --plugin-dir /absolute/path/to/plan-todo-workflow/plugins/plan-todo-wor
 Modes:
 
 ```text
-/plan-todo:setup
-/plan-todo:research
-/plan-todo:implement
-/plan-todo:checkpoint
+/plan-todo-setup
+/plan-todo-research
+/plan-todo-implement
+/plan-todo-checkpoint
 ```
 
-Puku marketplace metadata is included and validates. Current local test note: `puku-cli plugin marketplace add /path/to/repo` failed on this machine before reading the manifest with `Failed to parse marketplace file at undefined`. Direct `--plugin-dir` loading and `puku-cli plugin validate` both pass.
+Puku marketplace metadata is included and validates. Current local test note: `puku-cli plugin marketplace add /path/to/repo` failed on this machine before reading the manifest with `Failed to parse marketplace file at undefined`. Interactive `/plugin marketplace add /path/to/.puku-plugin/marketplace.json` works.
 
 ## Long Runs Without Context Burn
 
