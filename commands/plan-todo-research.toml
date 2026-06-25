@@ -12,9 +12,9 @@ Research deeply before implementation:
 - Write assumptions, risks, unknowns, and open questions to temp-research/assumptions.md.
 - Write search queries, source URLs, dates, and relevance notes to temp-research/web-searches.md.
 - Write a compact reloadable summary to temp-research/context-summary.md.
-- Create or update PLAN.md, TODO.md, and TESTING.md from the research.
+- Create or update PLAN.md, TODO.md, and TESTING.md from the research, with granular TODO items ordered for unattended sequential-loop execution.
 
-Do not edit implementation code unless explicitly asked. Keep private chain-of-thought out of files; save concise rationale, evidence, assumptions, and decisions instead.
+Do not edit implementation code unless explicitly asked. Do not add git-write steps or staging/commit-state gates unless the user explicitly asks for git work. Keep private chain-of-thought out of files; save concise rationale, evidence, assumptions, and decisions instead.
 
 User arguments:
 {{args}}

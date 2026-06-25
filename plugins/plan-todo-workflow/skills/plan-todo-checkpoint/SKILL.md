@@ -26,5 +26,5 @@ If `./bin/planflow` does not exist in the target repository, use the plugin copy
 Rules:
 
 - Do not run `/compact` by default; it spends tokens summarizing the old transcript.
-- Keep the handoff compact enough to reload in a fresh session.
+- Keep the handoff compact enough for the next sequential loop worker to reload quickly.
 - End with the handoff path and the next open TODO item.

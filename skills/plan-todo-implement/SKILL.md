@@ -32,8 +32,9 @@ Implementation loop:
 Rules:
 
 - Do not mark tasks complete without test evidence.
+- Do not run mutating git commands unless the user explicitly asks for git work. Do not add git-write steps to workflow docs or treat staging/commit state as a verification gate.
 - Do not skip gates silently. If a gate cannot run, record the exact blocker.
 - Do not use `/compact` as the default cleanup step; it burns tokens summarizing the old transcript.
-- After checkpointing, recommend `/clear` or a fresh session that reads only `.planflow/HANDOFF.md` when context is getting large.
+- After checkpointing, end cleanly so the sequential loop can start the next fresh worker from `.planflow/HANDOFF.md`.
 - Preserve existing user changes and avoid unrelated refactors.
 - End with changed files, verification results, checkpoint path, and the next open task.

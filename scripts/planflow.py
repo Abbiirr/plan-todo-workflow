@@ -249,7 +249,7 @@ def command_checkpoint(args: argparse.Namespace) -> int:
 
     handoff = f"""# Planflow Handoff
 
-This file is a compact reload point for fresh agent context. Use it before `/clear`, a brand-new terminal session, or a new agent thread.
+This file is a compact reload point for the next sequential loop worker.
 
 ## Fresh Context Prompt
 
@@ -279,23 +279,19 @@ Continue this PLAN/TODO/TESTING workflow from this handoff. Read this file first
 
 {clipped(assumptions, 1200) or "No temp-research/assumptions.md content found."}
 
-## Recommended Fresh-Context Commands
+## Sequential Loop Continuation
 
-Codex CLI:
+The normal unattended path is `planflow-loop`, which starts a fresh worker for each TODO item:
 
-```text
-/clear
-Read .planflow/HANDOFF.md and continue with the next open task.
+```bash
+./scripts/planflow-loop.sh --agent codex --max-iterations 20
+./scripts/planflow-loop.sh --agent puku --max-iterations 20
+./scripts/planflow-loop.sh --agent opencode --max-iterations 20
 ```
 
-Claude/Puku:
+Each worker should read `.planflow/HANDOFF.md` first, complete at most one TODO item, verify it, write a new checkpoint, and exit.
 
-```text
-/clear
-Read .planflow/HANDOFF.md and continue with /plan-todo-implement.
-```
-
-New shell session alternative:
+Manual fresh-worker examples, when not using the loop:
 
 ```bash
 codex "Read .planflow/HANDOFF.md and continue with the next open task."
@@ -386,7 +382,8 @@ def mode_prompt(mode: str) -> str:
         "setup": """You are running Plan Todo Workflow setup mode.
 
 Create or audit PLAN.md, TODO.md, and TESTING.md. Do not implement feature code.
-Make missing workflow structure explicit, preserve existing content, and finish with readiness for research mode.""",
+Make missing workflow structure explicit, preserve existing content, and design the workflow for unattended sequential-loop execution.
+Do not add git-write steps or staging/commit-state gates unless the user explicitly asks for git work. TODO items should be granular, ordered, and verifiable by the agent without user intervention unless a real external blocker exists.""",
         "research": """You are running Plan Todo Workflow research mode.
 
 First run ./bin/planflow research. This creates or refreshes PLAN.md, TODO.md, TESTING.md, and temp-research/.
@@ -399,21 +396,21 @@ Write durable research artifacts under temp-research/:
 - web-searches.md: search queries, source URLs, dates, and relevance notes.
 - context-summary.md: compact summary for future agent turns.
 
-Then create or update PLAN.md, TODO.md, and TESTING.md from the research. Keep private chain-of-thought out of files; write concise rationale, evidence, and decisions instead.
+Then create or update PLAN.md, TODO.md, and TESTING.md from the research. TODO items should be granular, ordered for unattended sequential-loop execution, and verifiable by the agent without user intervention unless a real external blocker exists. Keep private chain-of-thought out of files; write concise rationale, evidence, and decisions instead.
 
-Do not edit implementation code in research mode unless explicitly asked. End by stating whether the plan is ready for implement mode.""",
+Do not edit implementation code in research mode unless explicitly asked. Do not add git-write steps or staging/commit-state gates unless the user explicitly asks for git work. End by stating whether the plan is ready for implement mode.""",
         "implement": """You are running Plan Todo Workflow implement mode.
 
 Read PLAN.md, TODO.md, and TESTING.md. Pick the next open checklist item unless one is specified.
 Implement only that task, run its TESTING.md closing gate, and mark the TODO complete only after verification passes.
 After the task passes, rewrite temp-research/context-summary.md for the next open TODO item and run ./bin/planflow checkpoint.
-Do not use /compact as the default cleanup step because it burns tokens summarizing the old transcript.
+Do not run mutating git commands unless the user explicitly asks for git work. Do not use /compact as the default cleanup step because it burns tokens summarizing the old transcript.
 Report changed files, exact test results, checkpoint path, and the next open task.""",
         "checkpoint": """You are running Plan Todo Workflow checkpoint mode.
 
-Run ./bin/planflow checkpoint. This writes .planflow/HANDOFF.md as a minimal reload point for /clear, new sessions, or agent handoff.
+Run ./bin/planflow checkpoint. This writes .planflow/HANDOFF.md as a minimal reload point for the next sequential loop worker.
 
-Use this when context is getting large. After checkpointing, clear the conversation or start a new session and resume from .planflow/HANDOFF.md instead of replaying all research notes. Avoid /compact by default because summarizing the old transcript burns tokens.""",
+After checkpointing, end cleanly so the outer loop can launch the next worker from .planflow/HANDOFF.md. Avoid /compact by default because summarizing the old transcript burns tokens.""",
     }
     return prompts[mode]
 

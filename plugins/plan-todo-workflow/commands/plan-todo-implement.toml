@@ -15,7 +15,7 @@ Implementation loop:
 7. Rewrite temp-research/context-summary.md so it focuses on the next open TODO item, not the completed one.
 8. Run ./bin/planflow checkpoint to write .planflow/HANDOFF.md.
 
-Do not mark tasks complete without test evidence. Do not use /compact as the default cleanup step because it burns tokens summarizing the old transcript. After checkpointing, recommend /clear or a fresh session that reads only .planflow/HANDOFF.md when context is getting large.
+Do not mark tasks complete without test evidence. Do not run mutating git commands unless the user explicitly asks for git work. Do not use /compact as the default cleanup step because it burns tokens summarizing the old transcript. After checkpointing, end cleanly so the sequential loop can start the next fresh worker from .planflow/HANDOFF.md.
 
 Report changed files, exact verification results, checkpoint path, and the next open task.
 

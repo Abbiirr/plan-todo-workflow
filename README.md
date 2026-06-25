@@ -7,9 +7,11 @@ You bring a rough task or a researched direction. The plugin gives your agent th
 - `setup` prepares or audits the workflow files.
 - `research` investigates the work, creates or updates all three workflow docs, and stores durable context in `temp-research/`.
 - `implement` does one task, runs its gate, and only marks it done when verification passes.
-- `checkpoint` writes a tiny `.planflow/HANDOFF.md` so you can clear context without paying for transcript compaction.
+- `checkpoint` writes a tiny `.planflow/HANDOFF.md` so the sequential loop can hand off state without carrying the old transcript.
 
 The point is simple: plan once, work in small gated tasks, and make the agent prove each task is done.
+
+The workflow is designed for unattended sequential execution. It does not include git writes in generated plans or gates unless the user explicitly asks for git work.
 
 ## Install
 
@@ -129,7 +131,7 @@ Note: `puku-cli plugin marketplace add /path/to/repo` currently fails on this ma
 | `setup` | Creates or audits `PLAN.md`, `TODO.md`, and `TESTING.md`. No feature implementation. |
 | `research` | Creates or updates `PLAN.md`, `TODO.md`, and `TESTING.md`; writes findings, assumptions, searches, and compact context under `temp-research/`. |
 | `implement` | Implements the next open gated task, runs the verification gate, and marks the TODO complete only after passing evidence. |
-| `checkpoint` | Writes `.planflow/HANDOFF.md` as a minimal reload point before `/clear` or a new session. |
+| `checkpoint` | Writes `.planflow/HANDOFF.md` as a minimal reload point for the next sequential loop iteration. |
 
 ## Workflow Files
 
@@ -153,6 +155,8 @@ Note: `puku-cli plugin marketplace add /path/to/repo` currently fails on this ma
 - manual verification steps
 - closing gate for each TODO item
 
+Do not use git writes as workflow gates unless explicitly requested. Avoid `git add`, `git commit`, `git push`, branch operations, and staging/commit-state checks in generated `TODO.md` or `TESTING.md`; verification should come from tests, runtime checks, imports, and read-only inspection.
+
 `temp-research/` is a temporary context cache created by research mode:
 
 - `research-log.md` for findings, evidence, commands, and source links
@@ -165,15 +169,15 @@ Keep private chain-of-thought out of `temp-research/`. Store concise rationale, 
 `.planflow/HANDOFF.md` is the token-saving handoff file:
 
 - run `./bin/planflow checkpoint`
-- clear the chat or start a new session
-- ask the agent to read only `.planflow/HANDOFF.md` first
+- let `planflow-loop` start the next fresh worker process
+- have that worker read only `.planflow/HANDOFF.md` first
 - open the larger docs only if the handoff is not enough
 
 This deliberately avoids `/compact` as the default because compaction spends tokens summarizing the old transcript.
 
-There is no portable plugin API that can selectively delete tokens already inside the active model context. The plugin avoids token burn by writing durable state to files and letting you clear or restart the session from that small handoff.
+There is no portable plugin API that can selectively delete tokens already inside the active model context. The plugin avoids token burn by writing durable state to files, then running the next TODO item in a fresh worker process.
 
-For long unattended runs, use the outer loop instead of one giant agent session:
+For long unattended runs, use the sequential loop instead of one giant agent session:
 
 ```bash
 ./scripts/planflow-loop.sh --agent puku --max-iterations 20
@@ -189,7 +193,7 @@ Windows PowerShell:
 .\scripts\planflow-loop.ps1 -Agent opencode -MaxIterations 20
 ```
 
-That script starts a fresh agent process for each TODO item. Each iteration reads `.planflow/HANDOFF.md`, completes at most one checklist item, writes a new checkpoint, exits, and starts the next iteration with a clean model context.
+That script starts a fresh agent process for each TODO item. Each iteration reads `.planflow/HANDOFF.md`, completes at most one checklist item, writes a new checkpoint, exits, and lets the loop start the next iteration with a clean model context.
 
 ## Shared Script
 

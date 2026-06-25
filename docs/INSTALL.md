@@ -127,7 +127,7 @@ Puku marketplace metadata is included and validates. Current local test note: `p
 
 ## Long Runs Without Context Burn
 
-Do not run one giant session for hours. Use the loop script so each TODO item gets a fresh model context:
+For unattended completion, use the loop script so each TODO item gets a fresh model context:
 
 ```bash
 ./scripts/planflow-loop.sh --agent puku --max-iterations 20

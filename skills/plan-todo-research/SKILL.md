@@ -28,11 +28,13 @@ Research mode must produce durable research context in `temp-research/`:
 Research mode must also produce implementation-ready workflow docs:
 
 1. `PLAN.md`: goal, scope, approach, references, assumptions, risks, and decisions.
-2. `TODO.md`: checklist items with `PLAN.md` references and `TESTING.md` gates.
-3. `TESTING.md`: verification criteria, commands, manual checks, and closing gates.
+2. `TODO.md`: granular checklist items with `PLAN.md` references and `TESTING.md` gates, ordered so an agent can complete them unattended in the sequential loop.
+3. `TESTING.md`: verification criteria, commands, manual checks, and closing gates that are executable by the agent whenever possible.
 
 Rules:
 
+- Never produce git-write workflow content unless the user explicitly asks for git work. `PLAN.md`, `TODO.md`, `TESTING.md`, and `temp-research/` notes must not instruct, script, or gate on mutating git commands such as `git add`, `git commit`, `git push`, `git stash`, `git reset`, `git rebase`, branch creation, checkout, or merge. Verification gates must depend on code, tests, imports, runtime checks, and read-only inspection, not staging or commit state.
+- Design the workflow for unattended completion by the sequential loop. Avoid gates that require the user unless external credentials, production access, or an unavoidable manual approval is truly required; record those as explicit blockers.
 - Do not edit implementation code in research mode unless the user explicitly asks.
 - Use web search when current external facts, APIs, docs, changelogs, package behavior, or examples matter.
 - Keep private chain-of-thought out of files. Save concise rationale, evidence, assumptions, and decisions instead.
