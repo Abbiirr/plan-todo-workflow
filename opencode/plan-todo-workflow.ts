@@ -37,24 +37,28 @@ Do not run transcript compaction by default. End with the handoff path and the n
 
 export const PlanTodoWorkflow = async () => {
   return {
-    config: async (config: { command?: Record<string, { template: string; description: string }> }) => {
+    config: async (config: { command?: Record<string, { template: string; description: string; subtask?: boolean }> }) => {
       config.command = {
         ...(config.command || {}),
         setup: {
           description: "Plan Todo Workflow setup mode",
           template: modePrompts.setup,
+          subtask: true,
         },
         research: {
           description: "Plan Todo Workflow research mode",
           template: modePrompts.research,
+          subtask: true,
         },
         implement: {
           description: "Plan Todo Workflow implement mode",
           template: modePrompts.implement,
+          subtask: true,
         },
         checkpoint: {
           description: "Plan Todo Workflow checkpoint mode",
           template: modePrompts.checkpoint,
+          subtask: true,
         },
       }
     },

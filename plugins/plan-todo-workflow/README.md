@@ -169,31 +169,39 @@ Keep private chain-of-thought out of `temp-research/`. Store concise rationale, 
 `.planflow/HANDOFF.md` is the token-saving handoff file:
 
 - run `./bin/planflow checkpoint`
-- let `planflow-loop` start the next fresh worker process
+- let `planflow-loop` start the next fresh worker process from the plugin checkout or package
 - have that worker read only `.planflow/HANDOFF.md` first
 - open the larger docs only if the handoff is not enough
+
+`.planflow/RUNLOG.jsonl` is the workflow accounting trail. It is written by `planflow-loop` and contains one JSON worker event per launched agent plus a final summary event for the user-facing closeout numbers.
 
 This deliberately avoids `/compact` as the default because compaction spends tokens summarizing the old transcript.
 
 There is no portable plugin API that can selectively delete tokens already inside the active model context. The plugin avoids token burn by writing durable state to files, then running the next TODO item in a fresh worker process.
 
+Continuing or resuming an existing agent session is not the token-saving path. `opencode run --continue`, `opencode run --session`, `codex exec resume`, and equivalent resume flows deliberately carry prior conversation state. Use them only when continuity is more important than a small context window.
+
 For long unattended runs, use the sequential loop instead of one giant agent session:
 
 ```bash
-./scripts/planflow-loop.sh --agent puku --max-iterations 20
-./scripts/planflow-loop.sh --agent codex --max-iterations 20
-./scripts/planflow-loop.sh --agent opencode --max-iterations 20
+/path/to/plan-todo-workflow/scripts/planflow-loop.sh --root /path/to/project --agent puku --max-iterations 20
+/path/to/plan-todo-workflow/scripts/planflow-loop.sh --root /path/to/project --agent codex --max-iterations 20
+/path/to/plan-todo-workflow/scripts/planflow-loop.sh --root /path/to/project --agent opencode --max-iterations 20
 ```
 
 Windows PowerShell:
 
 ```powershell
-.\scripts\planflow-loop.ps1 -Agent puku -MaxIterations 20
-.\scripts\planflow-loop.ps1 -Agent codex -MaxIterations 20
-.\scripts\planflow-loop.ps1 -Agent opencode -MaxIterations 20
+K:\path\to\plan-todo-workflow\scripts\planflow-loop.ps1 -Root K:\path\to\project -Agent puku -MaxIterations 20
+K:\path\to\plan-todo-workflow\scripts\planflow-loop.ps1 -Root K:\path\to\project -Agent codex -MaxIterations 20
+K:\path\to\plan-todo-workflow\scripts\planflow-loop.ps1 -Root K:\path\to\project -Agent opencode -MaxIterations 20
 ```
 
 That script starts a fresh agent process for each TODO item. Each iteration reads `.planflow/HANDOFF.md`, completes at most one checklist item, writes a new checkpoint, exits, and lets the loop start the next iteration with a clean model context.
+
+When the loop ends, it prints a run summary and writes `.planflow/RUNLOG.jsonl`. The summary reports worker count, TODO progress, resume/session flag usage, exact prompt size and hash, exact handoff/context-summary sizes, an approximate tracked reload-token estimate, and actual token usage when an agent wrapper exposes it. If the underlying CLI does not report usage, actual tokens are labeled unavailable instead of guessed.
+
+For OpenCode TUI usage, the plugin marks workflow commands as subtasks. This keeps `/setup`, `/research`, `/implement`, and `/checkpoint` work out of the primary chat context when OpenCode supports command subtasks. This is useful for interactive use, but it is not a replacement for the fresh-process loop above.
 
 ## Shared Script
 

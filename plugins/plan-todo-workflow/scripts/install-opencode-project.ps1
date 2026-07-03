@@ -39,7 +39,24 @@ if ($Payload.PSObject.Properties.Name -contains 'plugin') {
     }
 }
 
-if ($Plugins -notcontains $PluginModule) {
+function Resolve-PluginPath {
+    param([string]$PathValue)
+
+    if ([System.IO.Path]::IsPathRooted($PathValue)) {
+        return [System.IO.Path]::GetFullPath($PathValue)
+    }
+    return [System.IO.Path]::GetFullPath((Join-Path $ConfigDir $PathValue))
+}
+
+$ResolvedPluginModule = [System.IO.Path]::GetFullPath($PluginModule)
+$PluginAlreadyConfigured = $false
+foreach ($Plugin in $Plugins) {
+    if ((Resolve-PluginPath $Plugin) -ieq $ResolvedPluginModule) {
+        $PluginAlreadyConfigured = $true
+    }
+}
+
+if (-not $PluginAlreadyConfigured) {
     $Plugins += $PluginModule
 }
 
@@ -49,9 +66,13 @@ if ($Payload.PSObject.Properties.Name -contains 'plugin') {
     $Payload | Add-Member -NotePropertyName 'plugin' -NotePropertyValue $Plugins
 }
 
-$Payload | ConvertTo-Json -Depth 10 | Set-Content -Encoding UTF8 $ConfigFile
+$Json = ($Payload | ConvertTo-Json -Depth 10) + [Environment]::NewLine
+[System.IO.File]::WriteAllText($ConfigFile, $Json, [System.Text.UTF8Encoding]::new($false))
 
-Copy-Item -Force -Path (Join-Path $PluginRoot '.opencode\commands\*.md') -Destination $CommandDir
+$SourceCommandDir = Join-Path $PluginRoot '.opencode\commands'
+if ((Resolve-Path $SourceCommandDir).Path -ne (Resolve-Path $CommandDir).Path) {
+    Copy-Item -Force -Path (Join-Path $SourceCommandDir '*.md') -Destination $CommandDir
+}
 
 Write-Host "installed OpenCode project config: $ConfigFile"
 Write-Host "plugin module: $PluginModule"

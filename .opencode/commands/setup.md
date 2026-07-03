@@ -1,5 +1,6 @@
 ---
 description: Plan Todo Workflow setup mode
+subtask: true
 ---
 
 You are running Plan Todo Workflow setup mode.

@@ -118,8 +118,6 @@ def validate_dist_copy() -> None:
         DIST / ".claude-plugin" / "marketplace.json",
         DIST / ".puku-plugin" / "marketplace.json",
         DIST / "scripts" / "sync-plugin-copy.sh",
-        DIST / "scripts" / "planflow-loop.sh",
-        DIST / "scripts" / "planflow-loop.ps1",
         DIST / "scripts" / "validate-package.py",
     )
     for path in forbidden:
@@ -130,10 +128,17 @@ def validate_dist_copy() -> None:
         ".codex-plugin/plugin.json",
         ".claude-plugin/plugin.json",
         ".puku-plugin/plugin.json",
+        ".opencode/opencode.json",
+        ".opencode/commands/setup.md",
+        ".opencode/commands/research.md",
+        ".opencode/commands/implement.md",
+        ".opencode/commands/checkpoint.md",
         "README.md",
         "package.json",
         "scripts/planflow.py",
         "scripts/run-planflow.mjs",
+        "scripts/planflow-loop.sh",
+        "scripts/planflow-loop.ps1",
         "scripts/install-opencode-project.sh",
         "scripts/install-opencode-project.ps1",
         "opencode/plan-todo-workflow.ts",
@@ -171,8 +176,14 @@ def validate_open_code() -> None:
         path = ROOT / ".opencode" / "commands" / f"{command}.md"
         if not path.exists():
             fail(f"missing OpenCode command: {rel(path)}")
-        if f"Plan Todo Workflow {command} mode" not in path.read_text(encoding="utf-8"):
+        text = path.read_text(encoding="utf-8")
+        if f"Plan Todo Workflow {command} mode" not in text:
             fail(f"OpenCode command {command} does not describe its workflow mode")
+        if "subtask: true" not in text:
+            fail(f"OpenCode command {command} must run as a subtask")
+    plugin_text = (ROOT / "opencode" / "plan-todo-workflow.ts").read_text(encoding="utf-8")
+    if plugin_text.count("subtask: true") < 4:
+        fail("OpenCode TypeScript plugin must mark workflow commands as subtasks")
 
 
 def main() -> int:

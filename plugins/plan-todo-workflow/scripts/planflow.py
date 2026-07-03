@@ -4,9 +4,13 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
+import math
 import os
 import re
 import sys
+from datetime import datetime, timezone
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,6 +18,7 @@ from pathlib import Path
 WORKFLOW_FILES = ("PLAN.md", "TODO.md", "TESTING.md")
 RESEARCH_DIR = "temp-research"
 PLANFLOW_DIR = ".planflow"
+RUNLOG_NAME = "RUNLOG.jsonl"
 CHECKBOX_RE = re.compile(r"^(?P<indent>\s*)[-*]\s+\[(?P<mark>[ xX])\]\s+(?P<body>.+?)\s*$")
 PLAN_REF_RE = re.compile(r"\bPLAN\.md(?:#[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+)?\b")
 
@@ -53,6 +58,88 @@ def parse_todos(todo_text: str) -> list[TodoItem]:
                 )
             )
     return items
+
+
+def todo_counts(root: Path) -> tuple[int, int]:
+    todos = parse_todos(read_text(root / "TODO.md"))
+    open_items = [item for item in todos if not item.checked]
+    return len(todos), len(open_items)
+
+
+def estimate_tokens(char_count: int) -> int:
+    if char_count <= 0:
+        return 0
+    return math.ceil(char_count / 4)
+
+
+def text_metrics(text: str) -> dict[str, int | str]:
+    payload = text.encode("utf-8")
+    return {
+        "chars": len(text),
+        "bytes": len(payload),
+        "token_estimate": estimate_tokens(len(text)),
+        "sha256": hashlib.sha256(payload).hexdigest(),
+    }
+
+
+def file_metrics(path: Path) -> dict[str, int]:
+    if not path.exists():
+        return {"chars": 0, "bytes": 0, "token_estimate": 0}
+    data = path.read_bytes()
+    text = data.decode("utf-8", errors="replace")
+    return {
+        "chars": len(text),
+        "bytes": len(data),
+        "token_estimate": estimate_tokens(len(text)),
+    }
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def int_env(name: str) -> int | None:
+    value = os.environ.get(name)
+    if not value:
+        return None
+    try:
+        return int(value)
+    except ValueError:
+        return None
+
+
+def runlog_path(root: Path) -> Path:
+    return root / PLANFLOW_DIR / RUNLOG_NAME
+
+
+def read_runlog_entries(root: Path, run_id: str) -> list[dict]:
+    path = runlog_path(root)
+    if not path.exists():
+        return []
+    entries: list[dict] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if entry.get("run_id") == run_id:
+            entries.append(entry)
+    return entries
+
+
+def append_runlog_entry(root: Path, entry: dict) -> Path:
+    path = runlog_path(root)
+    path.parent.mkdir(exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        json.dump(entry, handle, sort_keys=True, separators=(",", ":"))
+        handle.write("\n")
+    return path
+
+
+def parse_bool(value: str) -> bool:
+    return value.strip().lower() in {"1", "true", "yes", "y", "on"}
 
 
 def plan_template() -> str:
@@ -284,12 +371,20 @@ Continue this PLAN/TODO/TESTING workflow from this handoff. Read this file first
 The normal unattended path is `planflow-loop`, which starts a fresh worker for each TODO item:
 
 ```bash
-./scripts/planflow-loop.sh --agent codex --max-iterations 20
-./scripts/planflow-loop.sh --agent puku --max-iterations 20
-./scripts/planflow-loop.sh --agent opencode --max-iterations 20
+/path/to/plan-todo-workflow/scripts/planflow-loop.sh --root "{root}" --agent codex --max-iterations 20
+/path/to/plan-todo-workflow/scripts/planflow-loop.sh --root "{root}" --agent puku --max-iterations 20
+/path/to/plan-todo-workflow/scripts/planflow-loop.sh --root "{root}" --agent opencode --max-iterations 20
 ```
 
-Each worker should read `.planflow/HANDOFF.md` first, complete at most one TODO item, verify it, write a new checkpoint, and exit.
+Windows PowerShell:
+
+```powershell
+K:/path/to/plan-todo-workflow/scripts/planflow-loop.ps1 -Root "{root}" -Agent codex -MaxIterations 20
+K:/path/to/plan-todo-workflow/scripts/planflow-loop.ps1 -Root "{root}" -Agent puku -MaxIterations 20
+K:/path/to/plan-todo-workflow/scripts/planflow-loop.ps1 -Root "{root}" -Agent opencode -MaxIterations 20
+```
+
+Each worker should read `.planflow/HANDOFF.md` first, complete at most one TODO item, verify it, write a new checkpoint, and exit. The loop writes `.planflow/RUNLOG.jsonl` and prints closeout numbers when the workflow ends.
 
 Manual fresh-worker examples, when not using the loop:
 
@@ -336,6 +431,156 @@ def command_status(args: argparse.Namespace) -> int:
     if open_items:
         item = open_items[0]
         print(f"next: line {item.line}: {item.body}")
+    return 0
+
+
+def token_payload() -> dict[str, int | str | None]:
+    input_tokens = int_env("PLANFLOW_INPUT_TOKENS")
+    output_tokens = int_env("PLANFLOW_OUTPUT_TOKENS")
+    total_tokens = int_env("PLANFLOW_TOTAL_TOKENS")
+    if total_tokens is None and input_tokens is not None and output_tokens is not None:
+        total_tokens = input_tokens + output_tokens
+    source = os.environ.get("PLANFLOW_TOKEN_SOURCE")
+    if not source:
+        source = "unavailable: agent CLI did not report token usage"
+    return {
+        "input": input_tokens,
+        "output": output_tokens,
+        "total": total_tokens,
+        "source": source,
+    }
+
+
+def command_runlog_append(args: argparse.Namespace) -> int:
+    root = Path(args.root).resolve()
+    prompt = os.environ.get("PLANFLOW_PROMPT", "")
+    handoff = file_metrics(root / PLANFLOW_DIR / "HANDOFF.md")
+    context_summary = file_metrics(root / RESEARCH_DIR / "context-summary.md")
+    tokens = token_payload()
+    entry = {
+        "schema_version": 1,
+        "event": "worker",
+        "run_id": args.run_id,
+        "agent": args.agent,
+        "workflow_root": str(root),
+        "iteration": args.iteration,
+        "started_at": args.started_at,
+        "ended_at": args.ended_at,
+        "exit_code": args.exit_code,
+        "error": args.error or None,
+        "command": args.command_line,
+        "resume_flags_used": parse_bool(args.resume_flags_used),
+        "todos": {
+            "total_before": args.total_before,
+            "open_before": args.open_before,
+            "total_after": args.total_after,
+            "open_after": args.open_after,
+        },
+        "prompt": text_metrics(prompt),
+        "handoff": handoff,
+        "context_summary": context_summary,
+        "tracked_reload_token_estimate": (
+            text_metrics(prompt)["token_estimate"]
+            + handoff["token_estimate"]
+            + context_summary["token_estimate"]
+        ),
+        "tokens": tokens,
+    }
+    path = append_runlog_entry(root, entry)
+    print(f"runlog: {path}")
+    return 0
+
+
+def command_runlog_summary(args: argparse.Namespace) -> int:
+    root = Path(args.root).resolve()
+    entries = read_runlog_entries(root, args.run_id)
+    workers = [entry for entry in entries if entry.get("event") == "worker"]
+    current_total, current_open = todo_counts(root)
+    handoff = file_metrics(root / PLANFLOW_DIR / "HANDOFF.md")
+    context_summary = file_metrics(root / RESEARCH_DIR / "context-summary.md")
+    first_worker = workers[0] if workers else None
+    last_worker = workers[-1] if workers else None
+    first_open = (
+        first_worker.get("todos", {}).get("open_before")
+        if first_worker
+        else current_open
+    )
+    completed_workers = sum(1 for entry in workers if entry.get("exit_code") == 0)
+    resume_flags_used = any(bool(entry.get("resume_flags_used")) for entry in workers)
+    last_prompt = last_worker.get("prompt") if last_worker else None
+    prompt_tokens = int(last_prompt.get("token_estimate", 0)) if last_prompt else 0
+    tracked_reload = prompt_tokens + handoff["token_estimate"] + context_summary["token_estimate"]
+    token_totals = [
+        entry.get("tokens", {}).get("total")
+        for entry in workers
+        if isinstance(entry.get("tokens", {}).get("total"), int)
+    ]
+    actual_total_tokens = sum(token_totals) if token_totals else None
+    token_source = (
+        workers[-1].get("tokens", {}).get("source")
+        if workers
+        else "unavailable: no worker process launched"
+    )
+    summary = {
+        "schema_version": 1,
+        "event": "summary",
+        "run_id": args.run_id,
+        "agent": args.agent,
+        "workflow_root": str(root),
+        "ended_at": utc_now(),
+        "reason": args.reason,
+        "workers_launched": len(workers),
+        "workers_completed": completed_workers,
+        "todos": {
+            "open_start": first_open,
+            "open_final": current_open,
+            "total_final": current_total,
+        },
+        "resume_flags_used": resume_flags_used,
+        "last_prompt": last_prompt,
+        "handoff": handoff,
+        "context_summary": context_summary,
+        "tracked_reload_token_estimate": tracked_reload,
+        "tokens": {
+            "actual_total": actual_total_tokens,
+            "source": token_source,
+        },
+    }
+    path = append_runlog_entry(root, summary)
+
+    print("planflow-loop: run summary")
+    print(f"  run id: {args.run_id}")
+    print(f"  agent: {args.agent}")
+    print(f"  root: {root}")
+    print(f"  reason: {args.reason}")
+    print(f"  workers launched: {len(workers)}")
+    print(f"  workers completed: {completed_workers}")
+    print(f"  todo progress: {first_open} open -> {current_open} open ({current_total} total)")
+    print(f"  resume/session flags used: {'yes' if resume_flags_used else 'no'}")
+    if last_prompt:
+        print(
+            "  last prompt: "
+            f"{last_prompt['chars']} chars, {last_prompt['bytes']} bytes, "
+            f"~{last_prompt['token_estimate']} tokens, sha256 {last_prompt['sha256']}"
+        )
+    else:
+        print("  last prompt: n/a")
+    print(
+        "  handoff: "
+        f"{handoff['chars']} chars, {handoff['bytes']} bytes, "
+        f"~{handoff['token_estimate']} tokens"
+    )
+    print(
+        "  context summary: "
+        f"{context_summary['chars']} chars, {context_summary['bytes']} bytes, "
+        f"~{context_summary['token_estimate']} tokens"
+    )
+    print(f"  tracked reload estimate: ~{tracked_reload} tokens")
+    if actual_total_tokens is None:
+        print(f"  actual tokens: unavailable ({token_source})")
+    else:
+        print(f"  actual tokens: {actual_total_tokens} ({token_source})")
+    print(f"  run log: {path}")
     return 0
 
 
@@ -442,6 +687,28 @@ def build_parser() -> argparse.ArgumentParser:
     prompt_parser = subparsers.add_parser("prompt")
     prompt_parser.add_argument("mode", choices=("setup", "research", "implement", "checkpoint"))
     prompt_parser.set_defaults(func=command_prompt)
+
+    runlog_append = subparsers.add_parser("runlog-append")
+    runlog_append.add_argument("--run-id", required=True)
+    runlog_append.add_argument("--agent", required=True)
+    runlog_append.add_argument("--iteration", type=int, required=True)
+    runlog_append.add_argument("--started-at", required=True)
+    runlog_append.add_argument("--ended-at", required=True)
+    runlog_append.add_argument("--exit-code", type=int, required=True)
+    runlog_append.add_argument("--total-before", type=int, required=True)
+    runlog_append.add_argument("--open-before", type=int, required=True)
+    runlog_append.add_argument("--total-after", type=int, required=True)
+    runlog_append.add_argument("--open-after", type=int, required=True)
+    runlog_append.add_argument("--command-line", required=True)
+    runlog_append.add_argument("--resume-flags-used", required=True)
+    runlog_append.add_argument("--error", default="")
+    runlog_append.set_defaults(func=command_runlog_append)
+
+    runlog_summary = subparsers.add_parser("runlog-summary")
+    runlog_summary.add_argument("--run-id", required=True)
+    runlog_summary.add_argument("--agent", required=True)
+    runlog_summary.add_argument("--reason", required=True)
+    runlog_summary.set_defaults(func=command_runlog_summary)
     return parser
 
 

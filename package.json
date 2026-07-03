@@ -4,6 +4,9 @@
   "description": "Cross-agent PLAN.md TODO.md TESTING.md workflow plugin.",
   "type": "module",
   "private": true,
+  "exports": {
+    "./server": "./opencode/plan-todo-workflow.ts"
+  },
   "scripts": {
     "validate": "node scripts/run-planflow.mjs validate",
     "status": "node scripts/run-planflow.mjs status",

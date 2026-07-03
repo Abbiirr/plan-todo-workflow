@@ -1,5 +1,6 @@
 ---
 description: Plan Todo Workflow research mode
+subtask: true
 ---
 
 You are running Plan Todo Workflow research mode.

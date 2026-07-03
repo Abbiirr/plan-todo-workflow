@@ -1,5 +1,6 @@
 ---
 description: Plan Todo Workflow checkpoint mode
+subtask: true
 ---
 
 You are running Plan Todo Workflow checkpoint mode.

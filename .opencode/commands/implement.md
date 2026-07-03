@@ -1,5 +1,6 @@
 ---
 description: Plan Todo Workflow implement mode
+subtask: true
 ---
 
 You are running Plan Todo Workflow implement mode.
